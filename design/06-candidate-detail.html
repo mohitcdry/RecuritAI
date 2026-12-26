@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Arjun Thapa — RecuritAI</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#92d5da",
+            "surface-dim": "#d8dada",
+            "on-error-container": "#93000a",
+            "inverse-primary": "#8fd2d7",
+            "tertiary": "#5e330f",
+            "on-primary-fixed-variant": "#004f54",
+            "on-secondary-fixed-variant": "#334b4d",
+            "inverse-surface": "#2e3131",
+            "secondary-fixed-dim": "#b2cbcd",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#301400",
+            "tertiary-fixed-dim": "#fbb88a",
+            "on-primary-fixed": "#002022",
+            "surface-variant": "#e1e3e3",
+            "primary-fixed-dim": "#8fd2d7",
+            "secondary": "#4b6364",
+            "surface-tint": "#1f686d",
+            "surface-container-low": "#f2f4f4",
+            "tertiary-container": "#7a4924",
+            "tertiary-fixed": "#ffdcc6",
+            "surface": "#F6F8F8",
+            "inverse-on-surface": "#eff1f1",
+            "on-primary": "#ffffff",
+            "on-surface": "#16252A",
+            "background": "#F6F8F8",
+            "on-surface-variant": "#4C5D63",
+            "on-secondary-container": "#4f6769",
+            "surface-bright": "#F6F8F8",
+            "primary": "#0B4A4E",
+            "surface-container-highest": "#e1e3e3",
+            "outline-variant": "#DCE3E4",
+            "secondary-fixed": "#cde7e9",
+            "primary-fixed": "#abeef4",
+            "on-tertiary-fixed-variant": "#693b17",
+            "on-secondary-fixed": "#061f21",
+            "outline": "#6f7979",
+            "on-background": "#16252A",
+            "on-tertiary-container": "#ffbb8d",
+            "secondary-container": "#cae5e7",
+            "on-error": "#ffffff",
+            "surface-container-high": "#e6e8e8",
+            "surface-container": "#eceeee",
+            "primary-container": "#0f5e63",
+            "error": "#A6271F"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Public Sans"
+            ],
+            "display": [
+              "Public Sans"
+            ],
+            "body": [
+              "Public Sans"
+            ],
+            "label": [
+              "Public Sans"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .status-good {
+      background-color: #E7F4EB;
+      color: #1B6E3C;
+    }
+    :focus-visible { outline: 2px solid #0F5E63; outline-offset: 2px; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+<div class="min-h-screen flex">
+<!-- Fixed Left Sidebar (240px) -->
+<aside class="fixed left-0 top-0 h-screen w-60 flex flex-col justify-between bg-surface-container-lowest border-r border-outline-variant z-20">
+<div class="flex flex-col h-full p-4 justify-between">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-2.5 px-2 py-2 mb-6">
+<div class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-semibold text-sm">
+              R
+            </div>
+<span class="text-base font-semibold text-on-surface">RecuritAI</span>
+</div>
+<!-- Navigation -->
+<nav aria-label="Main navigation" class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 text-sm text-on-surface-variant font-normal rounded-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm text-on-surface-variant font-normal rounded-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="work">work</span>
+<span>Jobs</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2 text-sm bg-[#E6F0F0] text-primary-container font-semibold rounded-lg transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="group">group</span>
+<span>Candidates</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm text-on-surface-variant font-normal rounded-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="assignment">assignment</span>
+<span>Interview reports</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="pt-4 border-t border-outline-variant flex items-center justify-between px-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-[#E6F0F0] text-primary-container flex items-center justify-center text-xs font-semibold shrink-0">
+              NK
+            </div>
+<div class="min-w-0">
+<p class="text-sm font-medium text-on-surface truncate">Nina Karki</p>
+<p class="text-xs text-on-surface-variant truncate">Recruiter</p>
+</div>
+</div>
+<button aria-label="Sign out" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" title="Sign out" type="button">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="logout">logout</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-60 flex-1 p-8 max-w-[1200px]">
+<!-- Back Link -->
+<div class="mb-4">
+<a class="inline-flex items-center gap-1.5 text-sm text-primary-container hover:underline font-medium" href="#">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]" data-icon="arrow_back">arrow_back</span>
+<span>Candidates for Junior Data Analyst</span>
+</a>
+</div>
+<!-- Page Header -->
+<header class="flex flex-wrap items-start justify-between gap-4 mb-6">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-full bg-[#E6F0F0] text-primary-container flex items-center justify-center text-base font-semibold shrink-0">
+            AT
+          </div>
+<div>
+<h1 class="text-2xl font-semibold text-on-surface leading-tight">Arjun Thapa</h1>
+<p class="text-sm text-on-surface-variant mt-1">Applied for Junior Data Analyst, from the talent pool, 14 December 2026</p>
+<div class="mt-2.5">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]" data-icon="schedule">schedule</span>
+<span>Not invited yet</span>
+</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="h-10 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-sm font-semibold hover:bg-surface-container-low transition-colors duration-150" type="button">
+            Download resume
+          </button>
+<button class="h-10 px-4 rounded-lg bg-primary-container text-on-primary text-sm font-semibold hover:bg-primary transition-colors duration-150" type="button">
+            Send interview invite
+          </button>
+</div>
+</header>
+<!-- Two-Column Layout (60% / 40%) -->
+<div class="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6 items-start">
+<!-- Left Column (60%) -->
+<div class="flex flex-col gap-6">
+<!-- Card 1: Resume score -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<h2 class="text-base font-semibold text-on-surface mb-4">Resume score</h2>
+<div class="flex flex-wrap items-center gap-3 mb-6">
+<span class="text-2xl font-semibold text-on-surface tabular-nums">83 out of 100</span>
+<span class="status-good inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]" data-icon="check_circle">check_circle</span>
+<span>Above the invite score of 80</span>
+</span>
+</div>
+<div class="flex flex-col gap-3.5 mb-5">
+<!-- Row 1 -->
+<div class="grid grid-cols-[1fr_120px_56px] items-center gap-4 text-sm">
+<span class="text-on-surface">Essential skills</span>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 80%;"></div>
+</div>
+<span class="text-right text-on-surface font-medium tabular-nums">36 / 45</span>
+</div>
+<!-- Row 2 -->
+<div class="grid grid-cols-[1fr_120px_56px] items-center gap-4 text-sm">
+<span class="text-on-surface">Similarity to the job description</span>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 84%;"></div>
+</div>
+<span class="text-right text-on-surface font-medium tabular-nums">21 / 25</span>
+</div>
+<!-- Row 3 -->
+<div class="grid grid-cols-[1fr_120px_56px] items-center gap-4 text-sm">
+<span class="text-on-surface">Experience</span>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 86.7%;"></div>
+</div>
+<span class="text-right text-on-surface font-medium tabular-nums">13 / 15</span>
+</div>
+<!-- Row 4 -->
+<div class="grid grid-cols-[1fr_120px_56px] items-center gap-4 text-sm">
+<span class="text-on-surface">Education and certificates</span>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 90%;"></div>
+</div>
+<span class="text-right text-on-surface font-medium tabular-nums">9 / 10</span>
+</div>
+<!-- Row 5 -->
+<div class="grid grid-cols-[1fr_120px_56px] items-center gap-4 text-sm">
+<span class="text-on-surface">Preferred skills</span>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 80%;"></div>
+</div>
+<span class="text-right text-on-surface font-medium tabular-nums">4 / 5</span>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant">
+              A fixed formula sets this score. Name, contact details, gender, age, photo and college names are not used.
+            </p>
+</section>
+<!-- Card 2: Skills -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<h2 class="text-base font-semibold text-on-surface mb-4">Skills</h2>
+<div class="mb-5">
+<p class="text-sm font-medium text-on-surface-variant mb-2.5">Essential, 4 of 5 matched</p>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>SQL</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>Python</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>Excel</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>Data cleaning</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border border-dashed border-outline-variant text-on-surface-variant">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]" data-icon="close">close</span>
+<span>Power BI, missing</span>
+</span>
+</div>
+</div>
+<div>
+<p class="text-sm font-medium text-on-surface-variant mb-2.5">Preferred, 4 of 5 matched</p>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>Git</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>Statistics</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>Tableau</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E6F0F0] text-on-surface">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container" data-icon="check">check</span>
+<span>Report writing</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border border-dashed border-outline-variant text-on-surface-variant">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]" data-icon="close">close</span>
+<span>dbt, missing</span>
+</span>
+</div>
+</div>
+</section>
+<!-- Card 3: Why this score -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex items-center justify-between gap-2 mb-3">
+<h2 class="text-base font-semibold text-on-surface">Why this score</h2>
+<span class="px-2 py-0.5 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant">Written by AI</span>
+</div>
+<p class="text-sm text-on-surface leading-relaxed mb-3">
+              Arjun meets four of the five essential skills and shows SQL in the current job and Python in an earlier internship. The missing skill is Power BI, although the resume shows Tableau, which does a similar job. Full-time experience is just under the two years asked for.
+            </p>
+<p class="text-xs text-on-surface-variant">
+              This text explains the score. It does not change it.
+            </p>
+</section>
+</div>
+<!-- Right Column (40%) -->
+<div class="flex flex-col gap-6">
+<!-- Card 4: Interview invite -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<h2 class="text-base font-semibold text-on-surface mb-4">Interview invite</h2>
+<dl class="flex flex-col gap-3 text-sm mb-4">
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Send to</dt>
+<dd class="text-on-surface text-right font-medium">arjun.thapa@example.com</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Interview</dt>
+<dd class="text-on-surface text-right">AI interview on camera, 10 minutes</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-on-surface-variant shrink-0">Link</dt>
+<dd class="text-on-surface text-right">Works once, expires after 7 days</dd>
+</div>
+</dl>
+<p class="text-xs text-on-surface-variant">
+              The candidate can ask for a human interview instead.
+            </p>
+</section>
+<!-- Card 5: Resume -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex items-center justify-between gap-2 mb-4">
+<h2 class="text-base font-semibold text-on-surface">Resume</h2>
+<button class="text-sm font-medium text-primary-container hover:underline" type="button">
+                Correct details
+              </button>
+</div>
+<div class="flex flex-col gap-5 text-sm">
+<!-- Contact -->
+<div>
+<h3 class="text-xs font-semibold text-on-surface-variant mb-1">Contact</h3>
+<p class="text-on-surface">arjun.thapa@example.com, 555 0142, Pokhara</p>
+</div>
+<!-- Experience -->
+<div>
+<h3 class="text-xs font-semibold text-on-surface-variant mb-2">Experience</h3>
+<div class="flex flex-col gap-3">
+<div>
+<p class="font-medium text-on-surface">Data Assistant, Bluepeak Retail</p>
+<p class="text-on-surface-variant">Mar 2025 to now</p>
+<p class="text-on-surface-variant mt-0.5">Builds weekly sales reports in SQL and Excel.</p>
+</div>
+<div>
+<p class="font-medium text-on-surface">Data Intern, Lakeside Logistics</p>
+<p class="text-on-surface-variant">Sep 2024 to Feb 2025</p>
+<p class="text-on-surface-variant mt-0.5">Cleaned delivery data with Python.</p>
+</div>
+</div>
+</div>
+<!-- Skills -->
+<div>
+<h3 class="text-xs font-semibold text-on-surface-variant mb-1">Skills</h3>
+<p class="text-on-surface">SQL, Python, Excel, data cleaning, Git, statistics, Tableau, report writing</p>
+</div>
+<!-- Education -->
+<div>
+<h3 class="text-xs font-semibold text-on-surface-variant mb-1">Education</h3>
+<p class="text-on-surface">BSc Computing, Hillview College, 2024</p>
+</div>
+<!-- Certificates -->
+<div>
+<h3 class="text-xs font-semibold text-on-surface-variant mb-1">Certificates</h3>
+<p class="text-on-surface">Data Analysis with Python, 2025</p>
+</div>
+<!-- Languages -->
+<div>
+<h3 class="text-xs font-semibold text-on-surface-variant mb-1">Languages</h3>
+<p class="text-on-surface">English, Nepali</p>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</body></html>

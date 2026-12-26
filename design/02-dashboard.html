@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RecuritAI — Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#ffdcc6",
+            "on-tertiary-fixed": "#301400",
+            "surface-container": "#eceeee",
+            "outline": "#6f7979",
+            "on-secondary-fixed-variant": "#334b4d",
+            "outline-variant": "#DCE3E4",
+            "on-surface": "#16252A",
+            "surface-container-high": "#e6e8e8",
+            "on-background": "#16252A",
+            "surface-variant": "#e1e3e3",
+            "inverse-on-surface": "#eff1f1",
+            "secondary-fixed": "#cde7e9",
+            "primary-fixed-dim": "#8fd2d7",
+            "secondary-fixed-dim": "#b2cbcd",
+            "on-primary-container": "#92d5da",
+            "on-primary-fixed-variant": "#004f54",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#4C5D63",
+            "on-secondary-fixed": "#061f21",
+            "surface-tint": "#1f686d",
+            "primary-fixed": "#abeef4",
+            "surface-dim": "#d8dada",
+            "on-primary-fixed": "#002022",
+            "surface": "#F6F8F8",
+            "secondary": "#4b6364",
+            "primary": "#0B4A4E",
+            "error-container": "#ffdad6",
+            "background": "#F6F8F8",
+            "on-tertiary-container": "#ffbb8d",
+            "error": "#A6271F",
+            "inverse-surface": "#2e3131",
+            "on-secondary": "#ffffff",
+            "on-primary": "#ffffff",
+            "tertiary-container": "#7a4924",
+            "secondary-container": "#cae5e7",
+            "tertiary-fixed-dim": "#fbb88a",
+            "surface-container-low": "#f2f4f4",
+            "on-tertiary-fixed-variant": "#693b17",
+            "tertiary": "#5e330f",
+            "primary-container": "#0f5e63",
+            "surface-container-highest": "#e1e3e3",
+            "surface-bright": "#F6F8F8",
+            "on-error-container": "#93000a",
+            "inverse-primary": "#8fd2d7",
+            "on-secondary-container": "#4f6769",
+            "on-error": "#ffffff",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Public Sans"
+            ],
+            "display": [
+              "Public Sans"
+            ],
+            "body": [
+              "Public Sans"
+            ],
+            "label": [
+              "Public Sans"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-size: 20px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    :focus-visible { outline: 2px solid #0F5E63; outline-offset: 2px; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+<!-- Fixed Left Sidebar -->
+<aside class="fixed left-0 top-0 h-screen w-60 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-4 z-20">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-2.5 px-2 py-2 mb-6">
+<div class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-semibold text-sm">
+          R
+        </div>
+<span class="text-base font-semibold text-on-surface">RecuritAI</span>
+</div>
+<!-- Navigation -->
+<nav aria-label="Main navigation" class="flex flex-col gap-1">
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2 text-sm bg-[#E6F0F0] text-primary-container font-semibold rounded-lg transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm text-on-surface-variant font-normal rounded-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="work">work</span>
+<span>Jobs</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm text-on-surface-variant font-normal rounded-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="group">group</span>
+<span>Candidates</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-sm text-on-surface-variant font-normal rounded-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" href="#">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="assignment">assignment</span>
+<span>Interview reports</span>
+</a>
+</nav>
+</div>
+<!-- Footer User Profile -->
+<div class="pt-4 border-t border-outline-variant flex items-center justify-between px-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-[#E6F0F0] text-primary-container flex items-center justify-center text-xs font-semibold shrink-0">
+          NK
+        </div>
+<div class="min-w-0">
+<div class="text-sm font-medium text-on-surface truncate">Nina Karki</div>
+<div class="text-xs text-on-surface-variant truncate">Recruiter</div>
+</div>
+</div>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors duration-150" aria-label="Sign out" title="Sign out" type="button">
+<span aria-hidden="true" class="material-symbols-outlined" data-icon="logout">logout</span>
+</button>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-60 min-h-screen p-8">
+<div class="max-w-[1136px] space-y-6">
+<!-- Page Header -->
+<header class="flex flex-wrap items-center justify-between gap-3">
+<h1 class="text-2xl font-semibold text-on-surface tracking-tight">Dashboard</h1>
+<div class="flex flex-wrap items-center gap-3">
+<select aria-label="Filter by job" class="h-10 pl-3 pr-8 text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container">
+<option>All jobs</option>
+</select>
+<select aria-label="Filter by department" class="h-10 pl-3 pr-8 text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container">
+<option>All departments</option>
+</select>
+<select aria-label="Filter by date range" class="h-10 pl-3 pr-8 text-sm text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container">
+<option>Last 90 days</option>
+</select>
+</div>
+</header>
+<!-- Section 1: Totals -->
+<section aria-label="Totals" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 whitespace-nowrap">
+<div class="text-sm text-on-surface-variant mb-2">Open jobs</div>
+<div class="text-2xl font-semibold text-on-surface tabular-nums">6</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 whitespace-nowrap">
+<div class="text-sm text-on-surface-variant mb-2">Resumes</div>
+<div class="text-2xl font-semibold text-on-surface tabular-nums">248</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 whitespace-nowrap">
+<div class="text-sm text-on-surface-variant mb-2">Invited</div>
+<div class="text-2xl font-semibold text-on-surface tabular-nums">74</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 whitespace-nowrap">
+<div class="text-sm text-on-surface-variant mb-2">Interviewed</div>
+<div class="text-2xl font-semibold text-on-surface tabular-nums">52</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 whitespace-nowrap">
+<div class="text-sm text-on-surface-variant mb-2">Hired</div>
+<div class="text-2xl font-semibold text-on-surface tabular-nums">9</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 whitespace-nowrap">
+<div class="text-sm text-on-surface-variant mb-2">Avg. time to hire</div>
+<div class="text-2xl font-semibold text-on-surface tabular-nums">19 days</div>
+</div>
+</section>
+<!-- Section 2: Hiring funnel & Interview score bands -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Left Card: Hiring funnel -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="mb-5">
+<h2 class="text-base font-semibold text-on-surface">Hiring funnel</h2>
+<p class="text-sm text-on-surface-variant mt-0.5">Share of all resumes</p>
+</div>
+<div class="space-y-4">
+<!-- Row 1 -->
+<div class="grid grid-cols-12 items-center gap-3">
+<div class="col-span-4 text-sm text-on-surface whitespace-nowrap">Resumes</div>
+<div class="col-span-5 h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 100%;"></div>
+</div>
+<div class="col-span-3 grid grid-cols-2 text-right text-sm text-on-surface tabular-nums"><span class="font-medium">248</span><span class="text-on-surface-variant">100%</span></div>
+</div>
+<!-- Row 2 -->
+<div class="grid grid-cols-12 items-center gap-3">
+<div class="col-span-4 text-sm text-on-surface whitespace-nowrap">Scored above 80</div>
+<div class="col-span-5 h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 33%;"></div>
+</div>
+<div class="col-span-3 grid grid-cols-2 text-right text-sm text-on-surface tabular-nums"><span class="font-medium">81</span><span class="text-on-surface-variant">33%</span></div>
+</div>
+<!-- Row 3 -->
+<div class="grid grid-cols-12 items-center gap-3">
+<div class="col-span-4 text-sm text-on-surface whitespace-nowrap">Invited</div>
+<div class="col-span-5 h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 30%;"></div>
+</div>
+<div class="col-span-3 grid grid-cols-2 text-right text-sm text-on-surface tabular-nums"><span class="font-medium">74</span><span class="text-on-surface-variant">30%</span></div>
+</div>
+<!-- Row 4 -->
+<div class="grid grid-cols-12 items-center gap-3">
+<div class="col-span-4 text-sm text-on-surface whitespace-nowrap">Interviewed</div>
+<div class="col-span-5 h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 21%;"></div>
+</div>
+<div class="col-span-3 grid grid-cols-2 text-right text-sm text-on-surface tabular-nums"><span class="font-medium">52</span><span class="text-on-surface-variant">21%</span></div>
+</div>
+<!-- Row 5 -->
+<div class="grid grid-cols-12 items-center gap-3">
+<div class="col-span-4 text-sm text-on-surface whitespace-nowrap">Shortlisted</div>
+<div class="col-span-5 h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 7%;"></div>
+</div>
+<div class="col-span-3 grid grid-cols-2 text-right text-sm text-on-surface tabular-nums"><span class="font-medium">18</span><span class="text-on-surface-variant">7%</span></div>
+</div>
+<!-- Row 6 -->
+<div class="grid grid-cols-12 items-center gap-3">
+<div class="col-span-4 text-sm text-on-surface whitespace-nowrap">Hired</div>
+<div class="col-span-5 h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 4%;"></div>
+</div>
+<div class="col-span-3 grid grid-cols-2 text-right text-sm text-on-surface tabular-nums"><span class="font-medium">9</span><span class="text-on-surface-variant">4%</span></div>
+</div>
+</div>
+</div>
+<!-- Right Card: Interview score bands -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 flex flex-col justify-between">
+<div>
+<div class="mb-5">
+<h2 class="text-base font-semibold text-on-surface">Interview score bands</h2>
+<p class="text-sm text-on-surface-variant mt-0.5">52 interviews</p>
+</div>
+<div class="space-y-4">
+<!-- Band 1 -->
+<div class="grid grid-cols-[72px_1fr_96px_24px] items-center gap-3">
+<div class="text-sm font-medium text-on-surface tabular-nums">86 to 100</div>
+<div class="text-sm text-on-surface-variant">Direct hire recommendation</div>
+<div class="h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 57.9%;"></div>
+</div>
+<div class="text-right text-sm font-medium text-on-surface tabular-nums">11</div>
+</div>
+<!-- Band 2 -->
+<div class="grid grid-cols-[72px_1fr_96px_24px] items-center gap-3">
+<div class="text-sm font-medium text-on-surface tabular-nums">71 to 85</div>
+<div class="text-sm text-on-surface-variant">Report to recruiter</div>
+<div class="h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 100%;"></div>
+</div>
+<div class="text-right text-sm font-medium text-on-surface tabular-nums">19</div>
+</div>
+<!-- Band 3 -->
+<div class="grid grid-cols-[72px_1fr_96px_24px] items-center gap-3">
+<div class="text-sm font-medium text-on-surface tabular-nums">50 to 70</div>
+<div class="text-sm text-on-surface-variant">Review queue</div>
+<div class="h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 78.9%;"></div>
+</div>
+<div class="text-right text-sm font-medium text-on-surface tabular-nums">15</div>
+</div>
+<!-- Band 4 -->
+<div class="grid grid-cols-[72px_1fr_96px_24px] items-center gap-3">
+<div class="text-sm font-medium text-on-surface tabular-nums">Below 50</div>
+<div class="text-sm text-on-surface-variant">Back to talent pool</div>
+<div class="h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 36.8%;"></div>
+</div>
+<div class="text-right text-sm font-medium text-on-surface tabular-nums">7</div>
+</div>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant mt-6 pt-4 border-t border-outline-variant">
+            These are suggestions. A recruiter makes every final decision.
+          </p>
+</div>
+</section>
+<!-- Section 3: Fairness check -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="mb-5">
+<h2 class="text-base font-semibold text-on-surface" id="fairness">Fairness check</h2>
+<p class="text-sm text-on-surface-variant mt-0.5">Compares invite rates between groups. A ratio below 0.80 needs a closer look (four-fifths rule).</p>
+</div>
+<div class="overflow-x-auto">
+<table aria-labelledby="fairness" class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant text-[13px] font-semibold text-on-surface-variant">
+<th scope="col" class="py-2.5 pl-2 pr-4 font-semibold">Group</th>
+<th scope="col" class="py-2.5 px-4 font-semibold text-right">Resumes</th>
+<th scope="col" class="py-2.5 px-4 font-semibold text-right">Invited</th>
+<th scope="col" class="py-2.5 px-4 font-semibold text-right">Invite rate</th>
+<th scope="col" class="py-2.5 px-4 font-semibold text-right">Ratio to highest group</th>
+<th scope="col" class="py-2.5 pl-4 font-semibold">Result</th>
+</tr>
+</thead>
+<tbody class="text-sm text-on-surface divide-y divide-outline-variant">
+<!-- Gender Subheading -->
+<tr class="bg-surface-container-low">
+<th class="py-2 px-2 text-left font-semibold text-on-surface text-xs" colspan="6" scope="rowgroup">Gender</th>
+</tr>
+<tr>
+<th class="py-3 pl-2 pr-4 font-normal text-left" scope="row">Women</th>
+<td class="py-3 px-4 text-right tabular-nums">96</td>
+<td class="py-3 px-4 text-right tabular-nums">24</td>
+<td class="py-3 px-4 text-right tabular-nums">25.0%</td>
+<td class="py-3 px-4 text-right tabular-nums">0.72</td>
+<td class="py-3 pl-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#FDF2DF] text-[#8A5200]">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]" data-icon="warning">warning</span>
+<span>Needs a look</span>
+</span>
+</td>
+</tr>
+<tr>
+<th class="py-3 pl-2 pr-4 font-normal text-left" scope="row">Men</th>
+<td class="py-3 px-4 text-right tabular-nums">126</td>
+<td class="py-3 px-4 text-right tabular-nums">44</td>
+<td class="py-3 px-4 text-right tabular-nums">34.9%</td>
+<td class="py-3 px-4 text-right tabular-nums">1.00</td>
+<td class="py-3 pl-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E7F4EB] text-[#1B6E3C]">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>OK</span>
+</span>
+</td>
+</tr>
+<tr>
+<th class="py-3 pl-2 pr-4 font-normal text-left" scope="row">Not stated</th>
+<td class="py-3 px-4 text-right tabular-nums">26</td>
+<td class="py-3 px-4 text-right tabular-nums">6</td>
+<td class="py-3 px-4 text-right tabular-nums">23.1%</td>
+<td class="py-3 px-4 text-right tabular-nums">—</td>
+<td class="py-3 pl-4 text-on-surface-variant">Not compared</td>
+</tr>
+</tbody>
+<tbody class="text-sm text-on-surface divide-y divide-outline-variant border-t border-outline-variant">
+<!-- Age Subheading -->
+<tr class="bg-surface-container-low">
+<th class="py-2 px-2 text-left font-semibold text-on-surface text-xs" colspan="6" scope="rowgroup">Age</th>
+</tr>
+<tr>
+<th class="py-3 pl-2 pr-4 font-normal text-left" scope="row">Under 30</th>
+<td class="py-3 px-4 text-right tabular-nums">110</td>
+<td class="py-3 px-4 text-right tabular-nums">35</td>
+<td class="py-3 px-4 text-right tabular-nums">31.8%</td>
+<td class="py-3 px-4 text-right tabular-nums">1.00</td>
+<td class="py-3 pl-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E7F4EB] text-[#1B6E3C]">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>OK</span>
+</span>
+</td>
+</tr>
+<tr>
+<th class="py-3 pl-2 pr-4 font-normal text-left" scope="row">30 to 44</th>
+<td class="py-3 px-4 text-right tabular-nums">92</td>
+<td class="py-3 px-4 text-right tabular-nums">27</td>
+<td class="py-3 px-4 text-right tabular-nums">29.3%</td>
+<td class="py-3 px-4 text-right tabular-nums">0.92</td>
+<td class="py-3 pl-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E7F4EB] text-[#1B6E3C]">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>OK</span>
+</span>
+</td>
+</tr>
+<tr>
+<th class="py-3 pl-2 pr-4 font-normal text-left" scope="row">45 and over</th>
+<td class="py-3 px-4 text-right tabular-nums">24</td>
+<td class="py-3 px-4 text-right tabular-nums">7</td>
+<td class="py-3 px-4 text-right tabular-nums">29.2%</td>
+<td class="py-3 px-4 text-right tabular-nums">0.92</td>
+<td class="py-3 pl-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#E7F4EB] text-[#1B6E3C]">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>OK</span>
+</span>
+</td>
+</tr>
+<tr>
+<th class="py-3 pl-2 pr-4 font-normal text-left" scope="row">Not stated</th>
+<td class="py-3 px-4 text-right tabular-nums">22</td>
+<td class="py-3 px-4 text-right tabular-nums">5</td>
+<td class="py-3 px-4 text-right tabular-nums">22.7%</td>
+<td class="py-3 px-4 text-right tabular-nums">—</td>
+<td class="py-3 pl-4 text-on-surface-variant">Not compared</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="flex items-center gap-2 mt-4 pt-4 border-t border-outline-variant text-xs text-on-surface-variant">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]" data-icon="info">info</span>
+<span>Candidates choose whether to share this information. It is never used for scoring.</span>
+</div>
+</section>
+</div>
+</main>
+</body></html>

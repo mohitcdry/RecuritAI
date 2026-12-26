@@ -1,0 +1,229 @@
+import { CircleCheck, Info, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { useLoad, type Job } from '../api'
+import { Bar, Card, Chip, Problem, SOURCES, SUGGESTIONS } from '../ui'
+
+type Group = { group: string | null; resumes: number; invited: number; rate: number; ratio: number | null; ok: boolean | null }
+type Numbers = Record<
+  | 'open_jobs' | 'resumes' | 'above_invite_score' | 'invited' | 'started' | 'interviewed' | 'human_requested'
+  | 'shortlisted' | 'hired' | 'decided' | 'overridden' | 'dropped_off'
+  | 'direct_hire' | 'report_to_recruiter' | 'review' | 'talent_pool',
+  number
+> & {
+  days_to_hire: number | null
+  sources: { source: string; resumes: number; invited: number; hired: number }[]
+  gender: Group[]
+  age: Group[]
+}
+
+const GROUPS: Record<string, string> = {
+  woman: 'Women',
+  man: 'Men',
+  other: 'Other',
+  under_30: 'Under 30',
+  '30_to_44': '30 to 44',
+  '45_and_over': '45 and over',
+}
+const BANDS = [
+  ['direct_hire', '86 to 100'],
+  ['report_to_recruiter', '71 to 85'],
+  ['review', '50 to 70'],
+  ['talent_pool', 'Below 50'],
+] as const
+const percent = (part: number, whole: number) => (whole ? `${Math.round((100 * part) / whole)}%` : '0%')
+
+export default function Dashboard() {
+  const [filters, setFilters] = useState({ job_id: '', department: '', days: '90' })
+  const jobs = useLoad<Job[]>('/jobs').data ?? []
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
+  const { data, error } = useLoad<Numbers>(`/dashboard?${query}`)
+  const departments = [...new Set(jobs.map((job) => job.department).filter(Boolean))].sort()
+  const change = (name: string) => (event: { target: { value: string } }) =>
+    setFilters({ ...filters, [name]: event.target.value })
+
+  return (
+    <>
+      <header className="page-head">
+        <h1>Dashboard</h1>
+        <div className="actions">
+          <select aria-label="Job" value={filters.job_id} onChange={change('job_id')}>
+            <option value="">All jobs</option>
+            {jobs.map((job) => (
+              <option key={job.id} value={job.id}>
+                {job.title}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Department" value={filters.department} onChange={change('department')}>
+            <option value="">All departments</option>
+            {departments.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+          <select aria-label="Resumes received in" value={filters.days} onChange={change('days')}>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="365">Last 12 months</option>
+            <option value="">All time</option>
+          </select>
+        </div>
+      </header>
+      <Problem>{error}</Problem>
+      {data && <Charts data={data} />}
+    </>
+  )
+}
+
+function Charts({ data }: { data: Numbers }) {
+  const funnel = [
+    ['Resumes', data.resumes],
+    ['Above the invite score', data.above_invite_score],
+    ['Invited', data.invited],
+    ['Interviewed', data.interviewed],
+    ['Shortlisted', data.shortlisted],
+    ['Hired', data.hired],
+  ] as const
+  const widest = Math.max(...BANDS.map(([name]) => data[name]))
+  const tiles = [
+    ['Open jobs', data.open_jobs],
+    ['Resumes', data.resumes],
+    ['Invited', data.invited],
+    ['Interviewed', data.interviewed],
+    ['Hired', data.hired],
+    ['Avg. time to hire', data.days_to_hire === null ? 'None yet' : `${data.days_to_hire} days`],
+  ]
+  return (
+    <>
+      <dl className="tiles">
+        {tiles.map(([name, value]) => (
+          <div key={name} className="card">
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="halves">
+        <Card title="Hiring funnel">
+          <p className="soft">Share of all resumes</p>
+          <table className="bars">
+            <tbody>
+              {funnel.map(([name, value]) => (
+                <tr key={name}>
+                  <th scope="row">{name}</th>
+                  <td className="wide">
+                    <Bar value={value} max={data.resumes} />
+                  </td>
+                  <td className="number">{value}</td>
+                  <td className="number soft">{percent(value, data.resumes)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+        <Card title="Interview score bands">
+          <p className="soft">{BANDS.reduce((sum, [name]) => sum + data[name], 0)} interview reports</p>
+          <table className="bars">
+            <tbody>
+              {BANDS.map(([name, range]) => (
+                <tr key={name}>
+                  <th scope="row">{range}</th>
+                  <td className="soft">{SUGGESTIONS[name]}</td>
+                  <td className="wide">
+                    <Bar value={data[name]} max={widest} />
+                  </td>
+                  <td className="number">{data[name]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="note">These are suggestions. A recruiter makes every final decision.</p>
+        </Card>
+        <Card title="Where people come from">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col" className="number">Resumes</th>
+                <th scope="col" className="number">Invited</th>
+                <th scope="col" className="number">Hired</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.sources.map((row) => (
+                <tr key={row.source}>
+                  <th scope="row">{SOURCES[row.source]}</th>
+                  <td className="number">{row.resumes}</td>
+                  <td className="number">{row.invited}</td>
+                  <td className="number">{row.hired}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+        <Card title="Drop-off and overrides">
+          <table>
+            <tbody>
+              <tr>
+                <th scope="row">Invited but did not finish in time</th>
+                <td className="number">{data.dropped_off} of {data.invited}</td>
+              </tr>
+              <tr>
+                <th scope="row">Asked for a human interview</th>
+                <td className="number">{data.human_requested} of {data.invited}</td>
+              </tr>
+              <tr>
+                <th scope="row">Decisions different from the suggestion</th>
+                <td className="number">{data.overridden} of {data.decided}</td>
+              </tr>
+            </tbody>
+          </table>
+        </Card>
+      </div>
+      <Card title="Fairness check">
+        <p className="soft">Compares invite rates between groups. A ratio below 0.80 needs a closer look (four-fifths rule).</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Group</th>
+              <th scope="col" className="number">Resumes</th>
+              <th scope="col" className="number">Invited</th>
+              <th scope="col" className="number">Invite rate</th>
+              <th scope="col" className="number">Ratio to highest group</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <Groups title="Gender" rows={data.gender} />
+          <Groups title="Age" rows={data.age} />
+        </table>
+        <p className="note">
+          <Info size={16} aria-hidden /> Candidates choose whether to share this information. It is never used for scoring.
+          Small groups can look unfair by chance.
+        </p>
+      </Card>
+    </>
+  )
+}
+
+function Groups({ title, rows }: { title: string; rows: Group[] }) {
+  return (
+    <tbody>
+      <tr className="group">
+        <th scope="rowgroup" colSpan={6}>{title}</th>
+      </tr>
+      {rows.map((row) => (
+        <tr key={row.group}>
+          <th scope="row">{row.group ? GROUPS[row.group] : 'Not stated'}</th>
+          <td className="number">{row.resumes}</td>
+          <td className="number">{row.invited}</td>
+          <td className="number">{(100 * row.rate).toFixed(1)}%</td>
+          <td className="number">{row.ratio === null ? '–' : row.ratio.toFixed(2)}</td>
+          <td>
+            {row.ok === null && 'Not compared'}
+            {row.ok === true && <Chip tone="good" icon={CircleCheck}>OK</Chip>}
+            {row.ok === false && <Chip tone="check" icon={TriangleAlert}>Needs a look</Chip>}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  )
+}

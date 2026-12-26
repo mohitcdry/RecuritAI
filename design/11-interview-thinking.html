@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RecuritAI — Junior Data Analyst interview</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#ffbb8d",
+            "tertiary-container": "#7a4924",
+            "surface-container-low": "#f2f4f4",
+            "primary": "#0B4A4E",
+            "primary-fixed": "#abeef4",
+            "on-secondary-container": "#4f6769",
+            "surface-tint": "#1f686d",
+            "inverse-surface": "#2e3131",
+            "inverse-primary": "#8fd2d7",
+            "secondary": "#4b6364",
+            "surface-dim": "#d8dada",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#b2cbcd",
+            "on-background": "#16252A",
+            "surface-container-high": "#e6e8e8",
+            "surface-bright": "#F6F8F8",
+            "background": "#F6F8F8",
+            "surface": "#F6F8F8",
+            "tertiary-fixed-dim": "#fbb88a",
+            "outline": "#6f7979",
+            "primary-container": "#0f5e63",
+            "inverse-on-surface": "#eff1f1",
+            "on-tertiary-fixed": "#301400",
+            "on-tertiary-fixed-variant": "#693b17",
+            "on-primary-container": "#92d5da",
+            "on-surface": "#16252A",
+            "on-primary-fixed": "#002022",
+            "surface-container-highest": "#e1e3e3",
+            "tertiary-fixed": "#ffdcc6",
+            "surface-variant": "#e1e3e3",
+            "primary-fixed-dim": "#8fd2d7",
+            "on-secondary-fixed": "#061f21",
+            "error": "#A6271F",
+            "secondary-fixed": "#cde7e9",
+            "on-surface-variant": "#4C5D63",
+            "on-primary": "#ffffff",
+            "secondary-container": "#cae5e7",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-container": "#eceeee",
+            "on-error-container": "#93000a",
+            "tertiary": "#5e330f",
+            "outline-variant": "#DCE3E4",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed-variant": "#334b4d",
+            "on-primary-fixed-variant": "#004f54"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Public Sans"
+            ],
+            "display": [
+              "Public Sans"
+            ],
+            "body": [
+              "Public Sans"
+            ],
+            "label": [
+              "Public Sans"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    @keyframes calm-ring-inner {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.06); opacity: 0.25; }
+    }
+    @keyframes calm-ring-outer {
+      0%, 100% { transform: scale(1); opacity: 0.25; }
+      50% { transform: scale(1.1); opacity: 0.12; }
+    }
+    .ring-inner-animate {
+      animation: calm-ring-inner 2.8s ease-in-out infinite;
+    }
+    .ring-outer-animate {
+      animation: calm-ring-outer 2.8s ease-in-out infinite 0.4s;
+    }
+    @media (prefers-reduced-motion: reduce) { .ring-inner-animate, .ring-outer-animate { animation: none; } }
+    :focus-visible { outline: 2px solid #0F5E63; outline-offset: 2px; }
+    html { scroll-padding-bottom: 96px; }
+    @media (min-width: 640px) and (max-height: 760px) { :is(#ai-tile, #camera-tile) { height: 248px; } }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col">
+<!-- Candidate TopNavBar -->
+<header class="bg-surface-container-lowest border-b border-outline-variant w-full px-4 sm:px-6 py-3 flex justify-between items-center shrink-0">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-semibold text-sm">
+        R
+      </div>
+<span class="text-base font-semibold text-on-surface">RecuritAI</span>
+</div>
+<div class="text-base font-normal text-on-surface-variant text-right">
+      Junior Data Analyst<span class="hidden sm:inline"> interview</span>
+    </div>
+</header>
+<!-- Main Centered Column -->
+<main class="flex-1 flex flex-col items-center px-4 py-4 sm:pt-8 sm:pb-4">
+<h1 class="sr-only">Junior Data Analyst interview</h1>
+<div class="w-full max-w-[1040px] flex flex-col gap-4 sm:gap-5">
+<!-- 1. Progress Header & Thin Teal Bar -->
+<section aria-label="Interview progress" class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between text-base">
+<span class="font-semibold text-on-surface">Question 3 of 5</span>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-medium">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">schedule</span>
+<span>5:31 left of 10:00</span>
+</div>
+</div>
+<div aria-hidden="true" class="flex gap-1.5"><div class="h-1.5 flex-1 rounded-full bg-primary-container"></div><div class="h-1.5 flex-1 rounded-full bg-primary-container"></div><div class="h-1.5 flex-1 rounded-full bg-primary-container"></div><div class="h-1.5 flex-1 rounded-full bg-surface-container-highest"></div><div class="h-1.5 flex-1 rounded-full bg-surface-container-highest"></div></div>
+</section>
+<!-- 2. Video call -->
+<section aria-label="Video call" class="relative grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div class="h-[232px] sm:h-[336px] border border-outline-variant relative bg-surface-container-lowest rounded-lg flex flex-col items-center justify-center text-center px-4 pb-1" id="ai-tile">
+<div class="relative flex items-center justify-center w-28 h-28 sm:w-40 sm:h-40">
+<div class="absolute w-28 h-28 sm:w-40 sm:h-40 rounded-full border border-primary-container/25  pointer-events-none"></div>
+<div class="absolute w-24 h-24 sm:w-[136px] sm:h-[136px] rounded-full border border-primary-container/45  pointer-events-none"></div>
+<div class="relative w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-primary-container text-on-primary flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[40px]">more_horiz</span></div>
+</div>
+<div role="status"><p class="text-xl sm:text-2xl font-semibold text-on-surface mt-2">Thinking</p>
+<p class="text-base text-on-surface-variant mt-0.5">Thank you. My reply takes a few seconds.</p></div>
+<span class="absolute left-3 top-3 w-20 sm:w-auto text-left leading-tight text-base font-semibold text-on-surface-variant">AI interviewer</span>
+</div>
+<!-- The candidate's live camera goes here. The grey figure is only a placeholder. -->
+<div aria-label="Your camera" class="border border-outline-variant absolute right-3 top-3 w-[84px] h-[108px] sm:relative sm:right-auto sm:top-auto sm:w-auto sm:h-[336px] bg-[#DCE5E6] rounded-lg overflow-hidden flex items-end justify-center" id="camera-tile" role="img">
+<svg aria-hidden="true" class="h-[82%]" viewBox="0 0 200 200"><circle cx="100" cy="68" fill="#93A8AB" r="42"></circle><path d="M18 200c0-48 36-76 82-76s82 28 82 76z" fill="#93A8AB"></path></svg>
+<span class="absolute left-1.5 bottom-1.5 sm:left-3 sm:bottom-3 px-2 py-0.5 rounded-md bg-surface-container-lowest text-base font-semibold text-on-surface">You</span>
+</div>
+</section>
+<!-- 3. Question Card -->
+<section aria-label="Current question" class="bg-surface-container-lowest border border-outline-variant rounded-lg px-5 pt-5 pb-2 sm:px-6 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<h2 class="text-base font-semibold text-on-surface-variant">AI interviewer asked</h2>
+</div>
+<p style="text-wrap: pretty" class="text-[18px] leading-relaxed font-normal text-on-surface">
+          Tell me about a time you found a mistake in a data set. What did you do?
+        </p>
+<div class="pt-1">
+<button class="inline-flex items-center gap-1.5 min-h-[48px] text-base font-medium text-primary-container hover:text-primary transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-container rounded px-1 -ml-1 py-0.5" id="repeat-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">replay</span>
+<span id="repeat-label">Repeat question</span>
+</button>
+</div>
+</section>
+<!-- 4. Bottom Call Controls -->
+<section aria-label="Call controls" class="sticky bottom-0 bg-surface py-2 grid grid-cols-4 gap-2 sm:gap-3">
+<button aria-label="Type instead" class="min-h-[60px] sm:min-h-[48px] px-1 sm:px-3 py-1.5 bg-surface-container-lowest border border-outline-variant text-on-surface rounded-lg text-base font-medium hover:bg-surface-container-low transition-colors duration-150 flex flex-col sm:flex-row items-center justify-center gap-0 sm:gap-2" id="type-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">keyboard</span>
+<span class="sm:hidden">Type</span><span class="hidden sm:inline">Type instead</span>
+</button>
+<button aria-label="Mute microphone" class="min-h-[60px] sm:min-h-[48px] px-1 sm:px-3 py-1.5 bg-surface-container-lowest border border-outline-variant text-on-surface rounded-lg text-base font-medium hover:bg-surface-container-low transition-colors duration-150 flex flex-col sm:flex-row items-center justify-center gap-0 sm:gap-2" id="mute-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">mic_off</span>
+<span class="sm:hidden">Mute</span><span class="hidden sm:inline">Mute</span>
+</button>
+<button aria-label="Turn camera off" class="min-h-[60px] sm:min-h-[48px] px-1 sm:px-3 py-1.5 bg-surface-container-lowest border border-outline-variant text-on-surface rounded-lg text-base font-medium hover:bg-surface-container-low transition-colors duration-150 flex flex-col sm:flex-row items-center justify-center gap-0 sm:gap-2" id="camera-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">videocam_off</span>
+<span class="sm:hidden">Camera</span><span class="hidden sm:inline">Camera off</span>
+</button>
+<button aria-label="End interview" class="min-h-[60px] sm:min-h-[48px] px-1 sm:px-3 py-1.5 bg-surface-container-lowest border border-error text-error rounded-lg text-base font-medium hover:bg-surface-container-low transition-colors duration-150 flex flex-col sm:flex-row items-center justify-center gap-0 sm:gap-2" id="end-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">call_end</span>
+<span class="sm:hidden">End</span><span class="hidden sm:inline">End interview</span>
+</button>
+</section>
+<!-- 5. Recording Notice -->
+<footer class="flex items-center justify-center gap-1.5 text-base text-on-surface-variant">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px] text-error" style="font-variation-settings: 'FILL' 1;">fiber_manual_record</span>
+<span>Voice is recorded. Video is not saved.</span>
+</footer>
+</div>
+</main>
+</body></html>

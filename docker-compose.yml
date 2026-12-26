@@ -1,0 +1,68 @@
+name: recuritai
+
+# shortcut: these run development servers, build production images when we deploy in Sprint 6
+x-backend: &backend
+  build: ./backend
+  image: recuritai-backend
+  env_file: .env
+  environment:
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  volumes:
+    - ./backend:/app
+    - storage:/storage
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: recuritai
+      POSTGRES_USER: recuritai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h makes it wait for the real server, not the temporary one used on first start
+      test: pg_isready -h 127.0.0.1 -U recuritai
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    command: alembic upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    command: uvicorn app.main:app --host 0.0.0.0 --reload
+    ports:
+      - 127.0.0.1:8000:8000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *backend
+    command: procrastinate --app=app.worker.app worker --concurrency=2
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  talent-pool:
+    <<: *backend
+    command: uvicorn app.talent_pool:app --host 0.0.0.0 --port 8001
+
+  web:
+    build: ./frontend
+    ports:
+      - 127.0.0.1:5173:5173
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  db-data:
+  storage:

@@ -1,0 +1,133 @@
+"""The rules that need no database."""
+
+import httpx2
+import pytest
+
+from app import providers
+from app.decisions import FOLLOWS, Marks, build_report, missing_quotes, suggest
+from app.models import Job
+from app.reporting import fairness
+from app.screening import Education, Experience, Parsed, education_marks, score, split_skills, years_of_experience
+from app.talent import guess_name
+from app.voice_test import wrong_words
+
+
+class Answer(providers.BaseModel):
+    word: str
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    """All keys are set, every provider fails, and the addresses called are written down."""
+    called = []
+
+    def post(url, **_):
+        called.append(url)
+        raise httpx2.ConnectError("no internet in tests")
+
+    monkeypatch.setattr(providers.httpx2, "post", post)
+    monkeypatch.setattr(providers.time, "sleep", lambda _: None)
+    for key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.setenv(key, "test")
+    return called
+
+
+@pytest.mark.parametrize("job", ["parse", "explain", "questions", "report", "follow_up"])
+def test_real_data_only_goes_to_groq(calls, job):
+    with pytest.raises(providers.ProviderError):
+        providers.chat(job, "", "", Answer, is_real=True)
+    assert calls and all(url.startswith("https://api.groq.com/") for url in calls)
+
+
+def test_made_up_data_may_use_the_free_models(calls):
+    with pytest.raises(providers.ProviderError):
+        providers.chat("parse", "", "", Answer, is_real=False, live=True)
+    assert "generativelanguage.googleapis.com" in calls[0]
+
+
+def test_answer_inside_a_code_block_and_a_bad_answer(monkeypatch):
+    replies = iter(["sorry, no", '```json\n{"word": "yes"}\n```'])
+
+    def post(url, **_):
+        body = {"choices": [{"message": {"content": next(replies)}}]}
+        return httpx2.Response(200, json=body, request=httpx2.Request("POST", url))
+
+    monkeypatch.setattr(providers.httpx2, "post", post)
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    assert providers.chat("report", "", "", Answer, is_real=True).word == "yes"
+
+
+def test_personal_details_are_removed():
+    text = "Sita Gurung\nsita@mail.com, +977 984-1202345, 9841202345\nlinkedin.com/in/sita\nAnalyst 2021 - 2024, 03/2020 - 05/2021"
+    safe = providers.remove_personal_details(text, "Sita Gurung")
+    for secret in ("Sita", "Gurung", "mail.com", "984", "linkedin"):
+        assert secret.lower() not in safe.lower()
+    assert "2021 - 2024" in safe and "03/2020 - 05/2021" in safe
+
+
+def test_skills_match_whole_words():
+    assert split_skills(["Java", "C", "C++", "SQL"], "JavaScript, C++ and sql.") == (["C++", "SQL"], ["Java", "C"])
+
+
+def test_overlapping_jobs_count_once():
+    jobs = [Experience(start="2020-01", end="2020-12"), Experience(start="2020-07", end="2021-06"), Experience(start=None)]
+    assert years_of_experience(jobs) == 1.5
+
+
+def test_score_adds_up():
+    job = Job(essential_skills=["SQL", "Python"], preferred_skills=[], min_years=2)
+    parsed = Parsed(
+        experience=[Experience(start="2020-01", end="2020-12")],
+        education=[Education(degree="BSc Computing")],
+        certificates=["One"],
+    )
+    result = score(job, parsed, "SQL", 0.9)
+    assert result["marks"] == {"essential": 22, "similarity": 25, "experience": 8, "education": 9, "preferred": 5}
+
+
+@pytest.mark.parametrize(
+    "degree, marks",
+    [("BSc Statistics", 8), ("Master of Arts", 8), ("BBS", 8), ("BE Computer", 8), ("Diploma in IT", 5), ("SLC", 3), ("", 0)],
+)
+def test_education(degree, marks):
+    assert education_marks(Parsed(education=[Education(degree=degree)])) == marks
+
+
+@pytest.mark.parametrize(
+    "points, band",
+    [(100, "direct_hire"), (86, "direct_hire"), (85, "report_to_recruiter"), (71, "report_to_recruiter"),
+     (70, "review"), (50, "review"), (49, "talent_pool"), (0, "talent_pool")],
+)
+def test_score_bands(points, band):
+    assert suggest(points) == band and band in FOLLOWS
+
+
+def marks(quote, value=4):
+    one = {"mark": value, "quote": quote}
+    return Marks.model_validate({"summary": "s", "answers": [{"number": 1, "relevance": one, "evidence": one, "clarity": one}]})
+
+
+def test_report_checks_quotes_and_unanswered_questions():
+    items = [{"number": 1, "question": "q", "follow_up": None, "answer": "I fixed the table, twice."},
+             {"number": 2, "question": "q", "follow_up": None, "answer": ""}]
+    report, total = build_report(items, marks("Fixed the table twice"), ended_early=False)
+    assert total == 80 and missing_quotes(report) == 0  # the clock ran out, so question 2 does not count
+    report, total = build_report(items, marks("I built a rocket"), ended_early=True)
+    assert total == 40 and missing_quotes(report) == 3  # walked away, so question 2 counts as 0
+    with pytest.raises(ValueError):
+        build_report([items[0], items[1] | {"answer": "yes"}], marks("yes"), False)
+
+
+def test_four_fifths_rule():
+    rows = [{"group": "woman", "resumes": 96, "invited": 24}, {"group": "man", "resumes": 126, "invited": 44},
+            {"group": None, "resumes": 26, "invited": 6}]
+    women, men, unknown = fairness(rows)
+    assert round(women["ratio"], 2) == 0.72 and women["ok"] is False
+    assert men["ok"] is True and unknown["ok"] is None
+    assert fairness([{"group": "man", "resumes": 3, "invited": 0}])[0]["ok"] is None
+
+
+def test_small_helpers():
+    assert guess_name("\nMaya Tamang\nKathmandu") == "Maya Tamang"
+    assert guess_name("Curriculum Vitae\nMaya") is None
+    assert wrong_words("i like clean data".split(), "i like green data today".split()) == 2
