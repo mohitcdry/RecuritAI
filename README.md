@@ -35,16 +35,14 @@ It also sends invites with single-use links, plans human interviews, tells candi
 
 ## How it is built
 
-```mermaid
-flowchart LR
-  B[Browser<br>React, TypeScript, Tailwind] --> A[API<br>FastAPI]
-  A --> D[(PostgreSQL<br>pgvector)]
-  W[Worker<br>Procrastinate] --> D
-  A --> L[On the server<br>Kokoro voice, bge-small matching,<br>faster-whisper backup]
-  W --> L
-  A --> G[Groq<br>speech to text, follow-ups]
-  W --> G2[Groq, Gemini, NVIDIA, OpenRouter<br>resumes and reports]
-  A --> E[Brevo<br>email]
+```text
+Browser (React, TypeScript, Tailwind)
+   |
+API (FastAPI) ------ PostgreSQL + pgvector ------ Worker (Procrastinate)
+   |                                                 |
+   +-- on the server: Kokoro (voice), bge-small (matching), faster-whisper (backup)
+   +-- internet:      Groq (interviews, reports, real resumes), Brevo (email)
+                      Gemini, NVIDIA, OpenRouter (made-up resumes only)
 ```
 
 ## Start it
