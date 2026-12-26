@@ -1,70 +1,110 @@
 # RecuritAI
 
-Final year project: AI in Business Intelligence for Staff Recommendation. What it does and why is in [plan.md](plan.md).
+RecuritAI helps a hiring team go from a pile of resumes to a fair, explained shortlist. It scores resumes with a fixed formula, holds a short voice interview with each invited candidate, and writes a report that quotes what the candidate said. **The AI only suggests. A person makes every decision.**
+
+It is a final year project on AI in Business Intelligence for staff recommendation. It runs on one laptop with Docker and uses only free services.
+
+![Dashboard with the hiring funnel, score bands and fairness check](docs/dashboard.png)
+
+*All people in the pictures are made up.*
+
+## What it does
+
+| | |
+| --- | --- |
+| ![Ranked candidates for a job](docs/candidates.png) **Ranks resumes.** Upload PDF or Word files, or import them from a talent pool. Each resume gets a score out of 100 with the reasons. | ![A resume opened next to the list](docs/resume.png) **Shows resumes in the app.** Go through them one after another, without downloading. |
+| ![AI interview with the candidate's own words shown](docs/interview.png) **Interviews by voice.** The AI asks, listens and asks follow-up questions. Candidates can type instead, correct what was heard, or ask for a human. | ![Interview report with marks for each question](docs/report.png) **Explains the result.** Every mark in the report has a quote behind it. |
+
+It also sends invites with single-use links, plans human interviews, tells candidates the decision and keeps an audit log.
+
+| User | Can do |
+| --- | --- |
+| Recruiter | Jobs, resumes, invites, reports, final decisions |
+| Hiring manager | Reads reports and resumes for their own jobs, recommends and comments |
+| Admin | Accounts, audit log, company details |
+| Candidate | Opens a secret link, no account needed |
+
+## Fairness and privacy
+
+- A formula sets the resume score: essential skills 45, similarity to the job 25, years of experience 15, education 10, preferred skills 5. A language model can explain the score but never change it.
+- Name, contact details, gender, age, photo and college names are not used for the score.
+- The dashboard compares invite rates between groups with the four-fifths rule. Groups with fewer than 5 people are hidden.
+- The interview clock runs only while the candidate can answer. A pause to think shows a countdown first.
+- Candidates give consent before the interview. Video is never saved, and there is no face or emotion analysis. Voice recordings are deleted after 30 days.
+- Resumes of real people and all interviews go only to Groq, or stay on your own server. The other AI services get made-up resumes only.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  B[Browser<br>React, TypeScript, Tailwind] --> A[API<br>FastAPI]
+  A --> D[(PostgreSQL<br>pgvector)]
+  W[Worker<br>Procrastinate] --> D
+  A --> L[On the server<br>Kokoro voice, bge-small matching,<br>faster-whisper backup]
+  W --> L
+  A --> G[Groq<br>speech to text, follow-ups]
+  W --> G2[Groq, Gemini, NVIDIA, OpenRouter<br>resumes and reports]
+  A --> E[Brevo<br>email]
+```
 
 ## Start it
 
-1. Start Docker Desktop.
-2. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (long, letters and numbers only).
-3. In PowerShell, in the project folder:
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
-```powershell
-docker compose up --build
-```
+1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` (long, letters and numbers only). The other keys can wait.
+2. In the project folder, run:
 
-The first build takes some minutes, because it downloads the voice, speech and matching models (the image is about 2 GB).
+   ```powershell
+   docker compose up --build
+   ```
 
-4. In a second window, make three demo accounts and a job. It prints the password:
+   The first build takes some minutes, because it downloads the voice, speech and matching models. The image is about 2 GB.
 
-```powershell
-docker compose exec api python -m app.demo
-```
+3. In a second window, make the demo accounts and a demo job:
 
-5. Open http://localhost:5173.
+   ```powershell
+   docker compose exec api python -m app.demo
+   ```
 
-For real accounts, make the first admin with `docker compose exec api python -m app.create_user "Your Name" you@example.com admin`. The admin adds the others on the Accounts page.
+   It prints one password for `recruiter@demo.local`, `hiring_manager@demo.local` and `admin@demo.local`.
 
-Stop it with Ctrl+C. The database and files are kept. `docker compose down -v` also **deletes all data**.
-If you change `POSTGRES_PASSWORD` later, the database still has the old one.
+4. Open http://localhost:5173.
 
-## What each key turns on
+Stop it with Ctrl+C. The data is kept. `docker compose down -v` also **deletes all data**. If you change `POSTGRES_PASSWORD` later, the database still has the old one.
 
-After changing `.env`, run `docker compose up -d` again.
+### Keys
+
+All of them have a free plan. After changing `.env`, run `docker compose up -d` again.
 
 | Key | With it | Without it |
 | --- | --- | --- |
-| `GROQ_API_KEY` | Resume parsing for real people, follow-up questions, reports, fast speech to text | Resumes need a manual look, no follow-ups, no reports, slower offline speech to text |
+| `GROQ_API_KEY` | Reads resumes of real people, asks follow-up questions, writes reports, fast speech to text | Resumes need a manual look, no follow-ups, no reports, slower offline speech to text |
 | `GEMINI_API_KEY`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY` | Free models for made-up resumes only | Groq does that work |
-| `BREVO_API_KEY` | Invites and report emails are sent | The invite link is shown to the recruiter to copy |
+| `BREVO_API_KEY`, with your own sender in `MAIL_FROM` | Invites, reports, interview dates, decisions and password links are sent | The recruiter copies the link or text. A forgotten password is set by the admin |
 
-Before a real person uses the app, turn on zero data retention in the Groq console.
+**Before a real person uses it**, turn on zero data retention in the Groq console.
 
-## Try everything
+### Try everything
 
-1. Sign in as `recruiter@demo.local`, open the job and press **Import from the talent pool** (20 made-up people).
+1. Sign in as the recruiter, open the job and press **Import from the talent pool** (20 made-up people).
 2. Upload a PDF or Word resume. Tick "made-up people" only if that is true.
-3. Open a candidate, check the score, correct the details, send an invite.
+3. Open a candidate, read the resume, check the score and send an invite.
 4. Open the invite link in a private window and do the interview. Use headphones, or the microphone may hear the AI.
 5. Read the report, decide, and look at the dashboard.
-6. Sign in as `hiring_manager@demo.local` (reads and comments on reports) and `admin@demo.local` (accounts and audit log).
+6. Sign in as the hiring manager and as the admin.
 
-## Measure it
+### Real accounts
 
-```powershell
-# Word error rate for your accent. Prints the 20 sentences and where to save the recordings
-docker compose exec api python -m app.voice_test
-
-# A recruiter's own top 10 compared with the system's
-docker compose exec api python -m app.agreement JOB_NUMBER data/top10.txt
-```
+Make the first admin with `docker compose exec api python -m app.create_user "Your Name" you@example.com admin`. The admin adds the others on the Accounts page, and they choose their own password at the first sign-in. The admin also sets the company name and contact email that candidates see.
 
 ## Work on it
 
 | Folder | What |
 | --- | --- |
-| `backend/app` | One file for each module in [plan.md](plan.md). `providers.py` is the only file that talks to AI models |
+| `backend/app` | One file for each module. `providers.py` is the only file that talks to AI models |
 | `backend/migrations` | Database changes |
-| `frontend/src/pages` | The screens. `recorder.ts` notices when the candidate pauses |
+| `frontend/src/pages` | The screens |
+| `frontend/src/ui.tsx`, `frontend/src/index.css` | Shared buttons, cards and tables, and the colours and sizes |
 
 Code changes show up by themselves, except in the worker: `docker compose restart worker`.
 
@@ -79,4 +119,20 @@ docker compose exec api alembic upgrade head
 
 # After changing requirements.txt or package.json
 docker compose up --build --renew-anon-volumes
+
+# How well speech to text understands your accent
+docker compose exec api python -m app.voice_test
+
+# A recruiter's own top 10 compared with the system's
+docker compose exec api python -m app.agreement JOB_NUMBER data/top10.txt
 ```
+
+## Where it stands
+
+All planned features work, and 44 automatic tests pass. It is **not ready for real hiring yet**:
+
+- Docker Compose starts development servers. Production containers and HTTPS are still to come.
+- It was tested with made-up people only. Real voices and accents, real phones, Safari and Firefox are not tested yet.
+- Groq's free limits allow about four 10 minute interviews a day (estimate).
+
+More detail: [plan](plan.md), [milestones](milestone.md), [progress](progress.md) and [the 45 usability problems found and fixed](ux-problems.md).

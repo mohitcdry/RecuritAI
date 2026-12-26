@@ -32,6 +32,10 @@ class User(Base):
     password_hash: Mapped[str]
     role: Mapped[str]
     active: Mapped[bool] = mapped_column(server_default=text("true"))
+    # Set when an admin chose the password, so only the owner knows it after the first sign-in.
+    must_change_password: Mapped[bool] = mapped_column(server_default=text("false"))
+    reset_hash: Mapped[str | None]
+    reset_expires_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=now)
 
 
@@ -41,6 +45,18 @@ class Login(Base):
     token_hash: Mapped[str] = mapped_column(primary_key=True)
     user_id: Mapped[int] = parent("users.id")
     expires_at: Mapped[datetime]
+
+
+class Company(Base):
+    """One row: what candidates see about who is hiring."""
+
+    __tablename__ = "company"
+    __table_args__ = (CheckConstraint("id = 1", name="company_one_row_check"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(server_default="")
+    contact_email: Mapped[str | None]
+    reply_days: Mapped[int] = mapped_column(server_default=text("7"))
 
 
 class Job(Base):
@@ -133,6 +149,9 @@ class Interview(Base):
     consented_at: Mapped[datetime | None]
     completed_at: Mapped[datetime | None]
     human_requested_at: Mapped[datetime | None]
+    human_at: Mapped[datetime | None]  # the planned time
+    human_done_at: Mapped[datetime | None]
+    human_notes: Mapped[str] = mapped_column(server_default="")
     ended_early: Mapped[bool] = mapped_column(server_default=text("false"))
     report_status: Mapped[str] = mapped_column(server_default="none")
     report: Mapped[dict | None]
@@ -155,6 +174,8 @@ class Turn(Base):
     lead_in: Mapped[str]
     text: Mapped[str]
     answer: Mapped[str | None]
+    heard: Mapped[str | None]  # what speech to text wrote, kept when the candidate corrected it
+    voice_ended_at: Mapped[datetime | None]  # the clock runs from here until the answer
     audio_path: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=now)
     answered_at: Mapped[datetime | None]
@@ -171,6 +192,7 @@ class Decision(Base):
     suggestion: Mapped[str | None]
     overrides: Mapped[bool]
     reason: Mapped[str]
+    told_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=now)
 
     user: Mapped[User] = relationship()
@@ -178,12 +200,15 @@ class Decision(Base):
 
 class Comment(Base):
     __tablename__ = "comments"
+    __table_args__ = (one_of("recommend", "yes", "no"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     application_id: Mapped[int] = parent("applications.id")
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     text: Mapped[str]
+    recommend: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=now)
+    edited_at: Mapped[datetime | None]
 
     user: Mapped[User] = relationship()
 

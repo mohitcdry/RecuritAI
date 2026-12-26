@@ -1,9 +1,12 @@
 import { CircleCheck, Info, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { useLoad, type Job } from '../api'
-import { Bar, Card, Chip, Problem, SOURCES, SUGGESTIONS } from '../ui'
+import { Link } from 'react-router'
+import { useLoad, type Job, type Row } from '../api'
+import { Actions, Bar, Bars, Card, CARD, Chip, Note, PageHead, Problem, SOURCES, SUGGESTIONS, useTitle } from '../ui'
+import { FILTERS } from './Candidates'
 
-type Group = { group: string | null; resumes: number; invited: number; rate: number; ratio: number | null; ok: boolean | null }
+// A very small group has no numbers, because they would say something about one person.
+type Group = { group: string | null; resumes: number | null; invited: number; rate: number; ratio: number | null; ok: boolean | null }
 type Numbers = Record<
   | 'open_jobs' | 'resumes' | 'above_invite_score' | 'invited' | 'started' | 'interviewed' | 'human_requested'
   | 'shortlisted' | 'hired' | 'decided' | 'overridden' | 'dropped_off'
@@ -38,14 +41,15 @@ export default function Dashboard() {
   const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
   const { data, error } = useLoad<Numbers>(`/dashboard?${query}`)
   const departments = [...new Set(jobs.map((job) => job.department).filter(Boolean))].sort()
+  useTitle('Dashboard')
   const change = (name: string) => (event: { target: { value: string } }) =>
     setFilters({ ...filters, [name]: event.target.value })
 
   return (
     <>
-      <header className="page-head">
+      <PageHead>
         <h1>Dashboard</h1>
-        <div className="actions">
+        <Actions>
           <select aria-label="Job" value={filters.job_id} onChange={change('job_id')}>
             <option value="">All jobs</option>
             {jobs.map((job) => (
@@ -66,15 +70,43 @@ export default function Dashboard() {
             <option value="365">Last 12 months</option>
             <option value="">All time</option>
           </select>
-        </div>
-      </header>
+        </Actions>
+      </PageHead>
       <Problem>{error}</Problem>
-      {data && <Charts data={data} />}
+      <Attention />
+      {data && <Charts data={data} job={filters.job_id} />}
     </>
   )
 }
 
-function Charts({ data }: { data: Numbers }) {
+/** What waits for the recruiter now, in all jobs. */
+function Attention() {
+  const { data } = useLoad<Row[]>('/applications')
+  if (!data) return null
+  const waiting = ['needs_decision', 'human_requested', 'needs_look', 'not_told', 'duplicate']
+    .map((key) => ({ key, words: FILTERS[key][0], count: data.filter(FILTERS[key][1]).length }))
+    .filter(({ count }) => count > 0)
+  return (
+    <Card title="Needs your attention">
+      {!waiting.length && <p>Nothing is waiting for you.</p>}
+      <ul className="flex flex-wrap gap-3">
+        {waiting.map(({ key, words, count }) => (
+          <li key={key}>
+            <Link
+              to={`/candidates?show=${key}`}
+              className="flex items-center gap-2 rounded-lg border border-line bg-check-tint px-4 py-2 text-check no-underline hover:border-check"
+            >
+              <TriangleAlert size={18} aria-hidden /> <strong className="text-lg">{count}</strong> {words}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function Charts({ data, job }: { data: Numbers; job: string }) {
+  const people = (show: string) => `/candidates?${new URLSearchParams({ ...(job && { job }), ...(show && { show }) })}`
   const funnel = [
     ['Resumes', data.resumes],
     ['Above the invite score', data.above_invite_score],
@@ -85,58 +117,59 @@ function Charts({ data }: { data: Numbers }) {
   ] as const
   const widest = Math.max(...BANDS.map(([name]) => data[name]))
   const tiles = [
-    ['Open jobs', data.open_jobs],
-    ['Resumes', data.resumes],
-    ['Invited', data.invited],
-    ['Interviewed', data.interviewed],
-    ['Hired', data.hired],
-    ['Avg. time to hire', data.days_to_hire === null ? 'None yet' : `${data.days_to_hire} days`],
-  ]
+    ['Open jobs', data.open_jobs, '/jobs'],
+    ['Resumes', data.resumes, people('')],
+    ['Invited', data.invited, people('was_invited')],
+    ['Interviewed', data.interviewed, people('was_interviewed')],
+    ['Hired', data.hired, people('hired')],
+    ['Avg. time to hire', data.days_to_hire === null ? 'None yet' : `${data.days_to_hire} days`, ''],
+  ] as const
   return (
     <>
-      <dl className="tiles">
-        {tiles.map(([name, value]) => (
-          <div key={name} className="card">
-            <dt>{name}</dt>
-            <dd>{value}</dd>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-x-4">
+        {tiles.map(([name, value, to]) => (
+          <div key={name} className={`${CARD} relative mb-6 p-4 ${to && 'hover:border-teal'}`}>
+            {/* The link covers the whole tile */}
+            <dt className="text-soft">{to ? <Link to={to} className="after:absolute after:inset-0">{name}</Link> : name}</dt>
+            <dd className="text-2xl font-semibold">{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="halves">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(400px,1fr))] gap-x-6 max-desk:grid-cols-[1fr]">
         <Card title="Hiring funnel">
-          <p className="soft">Share of all resumes</p>
-          <table className="bars">
+          <p className="text-soft">Share of all resumes</p>
+          <Bars>
             <tbody>
               {funnel.map(([name, value]) => (
                 <tr key={name}>
                   <th scope="row">{name}</th>
-                  <td className="wide">
+                  <td className="w-[45%]">
                     <Bar value={value} max={data.resumes} />
                   </td>
                   <td className="number">{value}</td>
-                  <td className="number soft">{percent(value, data.resumes)}</td>
+                  <td className="number text-soft">{percent(value, data.resumes)}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Bars>
         </Card>
         <Card title="Interview score bands">
-          <p className="soft">{BANDS.reduce((sum, [name]) => sum + data[name], 0)} interview reports</p>
-          <table className="bars">
+          <p className="text-soft">{BANDS.reduce((sum, [name]) => sum + data[name], 0)} interview reports</p>
+          <Bars>
             <tbody>
               {BANDS.map(([name, range]) => (
                 <tr key={name}>
                   <th scope="row">{range}</th>
-                  <td className="soft">{SUGGESTIONS[name]}</td>
-                  <td className="wide">
+                  <td className="text-soft">{SUGGESTIONS[name]}</td>
+                  <td className="w-[45%]">
                     <Bar value={data[name]} max={widest} />
                   </td>
                   <td className="number">{data[name]}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-          <p className="note">These are suggestions. A recruiter makes every final decision.</p>
+          </Bars>
+          <Note>These are suggestions. A recruiter makes every final decision.</Note>
         </Card>
         <Card title="Where people come from">
           <table>
@@ -180,8 +213,8 @@ function Charts({ data }: { data: Numbers }) {
         </Card>
       </div>
       <Card title="Fairness check">
-        <p className="soft">Compares invite rates between groups. A ratio below 0.80 needs a closer look (four-fifths rule).</p>
-        <table>
+        <p className="text-soft">Compares invite rates between groups. A ratio below 0.80 needs a closer look (four-fifths rule).</p>
+        <table className="cards">
           <thead>
             <tr>
               <th scope="col">Group</th>
@@ -195,10 +228,10 @@ function Charts({ data }: { data: Numbers }) {
           <Groups title="Gender" rows={data.gender} />
           <Groups title="Age" rows={data.age} />
         </table>
-        <p className="note">
-          <Info size={16} aria-hidden /> Candidates choose whether to share this information. It is never used for scoring.
-          Small groups can look unfair by chance.
-        </p>
+        <Note>
+          <Info size={16} className="inline align-[-3px]" aria-hidden /> Candidates choose whether to share this information. It is never used for scoring.
+          Groups with fewer than 5 people are left out, because one person would change the result.
+        </Note>
       </Card>
     </>
   )
@@ -207,21 +240,27 @@ function Charts({ data }: { data: Numbers }) {
 function Groups({ title, rows }: { title: string; rows: Group[] }) {
   return (
     <tbody>
-      <tr className="group">
-        <th scope="rowgroup" colSpan={6}>{title}</th>
+      <tr>
+        <th className="bg-hover text-note font-semibold" scope="rowgroup" colSpan={6}>{title}</th>
       </tr>
       {rows.map((row) => (
         <tr key={row.group}>
           <th scope="row">{row.group ? GROUPS[row.group] : 'Not stated'}</th>
-          <td className="number">{row.resumes}</td>
-          <td className="number">{row.invited}</td>
-          <td className="number">{(100 * row.rate).toFixed(1)}%</td>
-          <td className="number">{row.ratio === null ? '–' : row.ratio.toFixed(2)}</td>
-          <td>
-            {row.ok === null && 'Not compared'}
-            {row.ok === true && <Chip tone="good" icon={CircleCheck}>OK</Chip>}
-            {row.ok === false && <Chip tone="check" icon={TriangleAlert}>Needs a look</Chip>}
-          </td>
+          {row.resumes === null ? (
+            <td colSpan={5} className="text-soft">Fewer than 5 people, not shown</td>
+          ) : (
+            <>
+              <td className="number" data-label="Resumes">{row.resumes}</td>
+              <td className="number" data-label="Invited">{row.invited}</td>
+              <td className="number" data-label="Invite rate">{(100 * row.rate).toFixed(1)}%</td>
+              <td className="number" data-label="Ratio to highest group">{row.ratio === null ? '–' : row.ratio.toFixed(2)}</td>
+              <td data-label="Result">
+                {row.ok === null && 'Not compared'}
+                {row.ok === true && <Chip tone="good" icon={CircleCheck}>OK</Chip>}
+                {row.ok === false && <Chip tone="check" icon={TriangleAlert}>Needs a look</Chip>}
+              </td>
+            </>
+          )}
         </tr>
       ))}
     </tbody>

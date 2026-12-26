@@ -1,10 +1,21 @@
-const PAUSE_MS = 2500
-const LONGEST_MS = 120_000
+// People stop to think in the middle of an answer. After the first limit they see a countdown, after the second the answer is sent.
+const THINK_MS = 2500
+const PAUSE_MS = 7000
+const LONGEST_MS = 240_000
+const NOTHING_SAID_MS = 120_000
 
 export type Recording = { finish: () => void; cancel: () => void }
 
-/** Records one answer and finishes by itself when the person has spoken and then pauses. */
-export function record(stream: MediaStream, isMuted: () => boolean, onAnswer: (audio: Blob) => void): Recording {
+/**
+ * Records one answer and finishes by itself when the person has spoken and then pauses.
+ * `onPause` gets the seconds until that happens, or null when the person is talking.
+ */
+export function record(
+  stream: MediaStream,
+  isMuted: () => boolean,
+  onAnswer: (audio: Blob) => void,
+  onPause: (seconds: number | null) => void,
+): Recording {
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t))
   const recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { mimeType: type, audioBitsPerSecond: 32_000 })
   const chunks: Blob[] = []
@@ -13,6 +24,7 @@ export function record(stream: MediaStream, isMuted: () => boolean, onAnswer: (a
   let lastVoice = 0
   let quietest = 1
   let cancelled = false
+  let shown: number | null = null
 
   const timer = setInterval(() => {
     const level = meter.read()
@@ -21,7 +33,10 @@ export function record(stream: MediaStream, isMuted: () => boolean, onAnswer: (a
     if (!isMuted() && level > 0) quietest = Math.min(quietest * 1.005, level)
     if (level > Math.max(0.01, quietest * 3)) lastVoice = now
     if (isMuted() && lastVoice) lastVoice = now
-    if ((lastVoice && now - lastVoice > PAUSE_MS) || now - started > LONGEST_MS) finish()
+    const quiet = lastVoice ? now - lastVoice : 0
+    const seconds = quiet > THINK_MS ? Math.max(1, Math.ceil((PAUSE_MS - quiet) / 1000)) : null
+    if (seconds !== shown) onPause((shown = seconds))
+    if (quiet > PAUSE_MS || now - started > (lastVoice ? LONGEST_MS : NOTHING_SAID_MS)) finish()
   }, 100)
 
   recorder.ondataavailable = (event) => chunks.push(event.data)
@@ -32,6 +47,7 @@ export function record(stream: MediaStream, isMuted: () => boolean, onAnswer: (a
 
   function finish() {
     clearInterval(timer)
+    if (shown !== null) onPause((shown = null))
     meter.close()
     if (recorder.state !== 'inactive') recorder.stop()
   }

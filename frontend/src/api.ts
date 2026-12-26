@@ -45,6 +45,7 @@ export function useLoad<T>(path: string, pollWhile?: (data: T) => boolean) {
   const reload = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
+    if (!path) return // nothing to load yet
     let current = true
     api<T>(path).then(
       (data) => current && setState({ path, data }),
@@ -65,7 +66,9 @@ export function useLoad<T>(path: string, pollWhile?: (data: T) => boolean) {
   return { data: fresh.data, error: fresh.error, reload }
 }
 
-export type User = { id: number; name: string; email: string; role: 'recruiter' | 'admin' | 'hiring_manager'; active: boolean }
+export type User = { id: number; name: string; email: string; role: 'recruiter' | 'admin' | 'hiring_manager'; active: boolean; must_change_password: boolean }
+
+export type Company = { name: string; contact_email: string | null; reply_days: number }
 
 export type Job = {
   id: number
@@ -81,6 +84,7 @@ export type Job = {
   hiring_manager_id: number | null
   is_open: boolean
   resumes: number
+  hiring_manager?: string | null
 }
 
 export type Row = {
@@ -95,6 +99,12 @@ export type Row = {
   years: number | null
   resume_status: 'waiting' | 'done' | 'needs_look'
   stage: string
+  duplicate: boolean
+  ready: boolean
+  invited: boolean
+  interviewed: boolean
+  human_at: string | null
+  told: boolean
 }
 
 export type Parsed = {
@@ -104,6 +114,18 @@ export type Parsed = {
   certificates: string[]
   languages: string[]
 }
+
+export type Answer = {
+  number: number
+  question: string
+  follow_up: string | null
+  answer: string
+  follow_up_answer?: string
+  corrected?: boolean
+  marks?: Record<string, Mark> | null
+}
+
+export type Comment = { id: number; text: string; recommend: 'yes' | 'no' | null; by: string; at: string; edited: boolean; mine: boolean }
 
 export type Mark = { mark: number; quote: string | null }
 
@@ -133,17 +155,17 @@ export type Detail = {
     report_status: 'none' | 'writing' | 'done' | 'failed'
     score: number | null
     suggestion: string | null
+    follows: string[]
+    answered: number
+    planned: number
+    not_asked: string[]
+    human: { at: string | null; done_at: string | null; notes: string } | null
     summary: string | null
-    answers: {
-      number: number
-      question: string
-      follow_up: string | null
-      answer: string
-      marks?: Record<string, Mark> | null
-    }[]
+    answers: Answer[]
   } | null
-  decisions: { decision: string; overrides: boolean; reason: string; by: string; at: string }[]
-  comments: { text: string; by: string; at: string }[]
+  decisions: { decision: string; overrides: boolean; reason: string; by: string; at: string; told_at: string | null }[]
+  comments: Comment[]
+  same_person: number[]
 }
 
 export type Invite = { application_id: number; candidate: string; link: string; emailed: boolean }

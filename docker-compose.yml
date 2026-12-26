@@ -45,6 +45,7 @@ services:
   worker:
     <<: *backend
     command: procrastinate --app=app.worker.app worker --concurrency=2
+    cpu_shares: 256  # a running interview needs the processor first, the usual share is 1024
     depends_on:
       migrate:
         condition: service_completed_successfully

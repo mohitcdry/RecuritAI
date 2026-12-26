@@ -140,11 +140,16 @@ def speech_path(text: str) -> Path:
     return STORAGE / "speech" / f"{hashlib.sha256(text.encode()).hexdigest()}.wav"
 
 
-def speak(text: str) -> Path:
+def speak(text: str, wanted=lambda: True) -> Path | None:
+    """`wanted` is asked again after the wait for other voices, so nothing is made for a question that is already answered."""
     path = speech_path(text)
     if path.exists():
         return path
     with voice_lock:
+        if path.exists():  # another request made it while this one waited
+            return path
+        if not wanted():
+            return None
         samples, rate = kokoro().create(text, voice="af_heart", speed=1.0, lang="en-us")
     path.parent.mkdir(parents=True, exist_ok=True)
     unfinished = path.with_suffix(f".{threading.get_ident()}")

@@ -36,12 +36,21 @@ TOTALS = f"""SELECT count(*) AS resumes,
 {FILTER}"""
 
 
+SMALLEST_GROUP = 5
+
+
 def fairness(rows):
-    """Four-fifths rule: a group's invite rate should be at least 80% of the highest group's rate."""
-    rates = [r["invited"] / r["resumes"] for r in rows if r["group"]]
+    """Four-fifths rule: a group's invite rate should be at least 80% of the highest group's rate.
+
+    Very small groups are left out: one person can be 0% or 100%, and the numbers would point to that person."""
+    small = [r for r in rows if r["group"] and r["resumes"] < SMALLEST_GROUP]
+    rates = [r["invited"] / r["resumes"] for r in rows if r["group"] and r not in small]
     highest = max(rates, default=0)
     result = []
     for r in rows:
+        if r in small:
+            result.append({"group": r["group"], "resumes": None, "invited": None, "rate": None, "ratio": None, "ok": None})
+            continue
         rate = r["invited"] / r["resumes"]
         ratio = rate / highest if r["group"] and highest else None
         ok = None if ratio is None else ratio >= 0.8

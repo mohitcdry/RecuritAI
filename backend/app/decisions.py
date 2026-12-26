@@ -1,17 +1,18 @@
 import html
 import re
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app import providers
 from app.audit import log
 from app.auth import missing, require
 from app.db import engine, get_db
-from app.jobs import stage
+from app.jobs import person, stage
 from app.models import Application, Comment, Decision, Interview, Job, User
 from app.worker import app as queue
 
@@ -65,16 +66,23 @@ def plain(text):
 
 
 def transcript(interview: Interview):
-    """One item for each planned question, with the follow-up joined in."""
-    items = [{"number": i + 1, "question": q, "follow_up": None, "answer": ""} for i, q in enumerate(interview.questions or [])]
+    """One item for each planned question, with its follow-up."""
+    empty = {"follow_up": None, "answer": "", "follow_up_answer": "", "corrected": False}
+    items = [{"number": i + 1, "question": q} | empty for i, q in enumerate(interview.questions or [])]
     for turn in interview.turns:
         if turn.kind == "closing":
             continue
         item = items[turn.question_index]
         if turn.kind == "follow_up":
-            item["follow_up"] = turn.text
-        item["answer"] = f"{item['answer']} {turn.answer or ''}".strip()
+            item["follow_up"], item["follow_up_answer"] = turn.text, turn.answer or ""
+        else:
+            item["answer"] = turn.answer or ""
+        item["corrected"] |= turn.heard is not None
     return items
+
+
+def said(item):
+    return f"{item['answer']} {item.get('follow_up_answer') or ''}".strip()
 
 
 def build_report(items, marks: Marks, ended_early: bool):
@@ -82,7 +90,7 @@ def build_report(items, marks: Marks, ended_early: bool):
     given = {answer.number: answer for answer in marks.answers}
     answers, total = [], 0
     for item in items:
-        if not item["answer"]:
+        if not said(item):
             # Questions left open by the clock do not count. Questions the candidate walked away from count as 0.
             if ended_early:
                 answers.append(item | {"marks": None})
@@ -92,7 +100,7 @@ def build_report(items, marks: Marks, ended_early: bool):
         row = {}
         for name in CRITERIA:
             mark = getattr(given[item["number"]], name)
-            quoted = bool(plain(mark.quote)) and plain(mark.quote) in plain(item["answer"])
+            quoted = bool(plain(mark.quote)) and plain(mark.quote) in plain(said(item))
             row[name] = {"mark": mark.mark, "quote": mark.quote if quoted else None}
             total += mark.mark
         answers.append(item | {"marks": row})
@@ -106,14 +114,12 @@ def missing_quotes(report):
 
 @queue.task(name="write_report", priority=10)
 def write_report(interview_id: int):
-    from app.outreach import SITE, send_email
-
     with Session(engine) as db:
         interview = db.get(Interview, interview_id)
         if not interview or interview.report_status == "done":
             return
         items = transcript(interview)
-        answered = [{k: v for k, v in item.items() if v} for item in items if item["answer"]]
+        answered = [{k: v for k, v in item.items() if v and k != "corrected"} for item in items if said(item)]
         best = None
         if not answered:
             best = build_report(items, Marks(answers=[], summary="The candidate did not answer any question."), True)
@@ -132,22 +138,30 @@ def write_report(interview_id: int):
         if best is None:
             interview.report_status = "failed"
             db.commit()
+            tell_staff(interview.application)
             return
         interview.report, interview.score = best
         interview.report_status = "done"
         application = interview.application
         log(db, None, "report written", f"application {application.id}", score=interview.score, suggestion=suggest(interview.score))
         db.commit()
-        if suggest(interview.score) in ("direct_hire", "report_to_recruiter"):
-            recruiter = db.get(User, application.job.created_by)
-            link = f"{SITE}/reports/{application.id}"
-            # No name in the email, the report itself stays behind the login.
-            send_email(
-                recruiter.email,
-                f"Interview report ready: {application.job.title}",
-                f"<p>A candidate for {html.escape(application.job.title)} scored {interview.score} out of 100.</p>"
-                f'<p><a href="{link}">Read the report</a></p><p>The score is a suggestion. You make the decision.</p>',
-            )
+        tell_staff(application)
+
+
+def tell_staff(application):
+    """An email to the recruiter and the hiring manager. No name in it, the report itself stays behind the login."""
+    from app.outreach import SITE, send_email
+
+    db, job, score = object_session(application), application.job, application.interview.score
+    result = "No AI service could write the report, but you can read the answers." if score is None else f"The score is {score} out of 100."
+    for user_id in {job.created_by, job.hiring_manager_id} - {None}:
+        send_email(
+            db.get(User, user_id).email,
+            f"Interview finished: {job.title}",
+            f"<p>A candidate for {html.escape(job.title)} finished the interview. {result}</p>"
+            f'<p><a href="{SITE}/reports/{application.id}">Read the report</a></p>'
+            "<p>The score is a suggestion. A person makes the decision.</p>",
+        )
 
 
 def visible(db, user, application_id):
@@ -156,12 +170,25 @@ def visible(db, user, application_id):
     if user.role == "recruiter":
         return application
     own = user.role == "hiring_manager" and application.job.hiring_manager_id == user.id
-    if not own or not application.interview or not application.interview.completed_at:
+    if not own:
         missing("application")
+    if not application.interview or not application.interview.completed_at:
+        raise HTTPException(404, "This interview is not finished yet")
     return application
 
 
 reader = require("recruiter", "hiring_manager")
+
+
+def progress(interview):
+    """How much of the interview was answered. A score from one answer should not look like a score from five."""
+    items = interview.report["answers"] if interview.report else transcript(interview)
+    return {"answered": sum(bool(said(item)) for item in items), "planned": len(interview.questions or [])}
+
+
+def averages(interview):
+    marked = [item["marks"] for item in (interview.report or {}).get("answers", []) if item["marks"]]
+    return {name: round(sum(m[name]["mark"] for m in marked) / len(marked), 1) for name in CRITERIA} if marked else None
 
 
 @router.get("/reports")
@@ -169,6 +196,7 @@ def reports(user: User = Depends(reader), db: Session = Depends(get_db)):
     query = select(Application).join(Interview).join(Job).where(Interview.completed_at.is_not(None))
     if user.role == "hiring_manager":
         query = query.where(Job.hiring_manager_id == user.id)
+    commented = set(db.scalars(select(Comment.application_id).where(Comment.user_id == user.id)))
     return [
         {
             "id": a.id,
@@ -179,7 +207,10 @@ def reports(user: User = Depends(reader), db: Session = Depends(get_db)):
             "score": a.interview.score,
             "suggestion": suggest(a.interview.score) if a.interview.score is not None else None,
             "stage": stage(a),
+            "averages": averages(a.interview),
+            "commented": a.id in commented,
         }
+        | progress(a.interview)
         for a in db.scalars(query.order_by(Interview.completed_at.desc()).limit(500))
     ]
 
@@ -189,9 +220,10 @@ def detail(application_id: int, user: User = Depends(reader), db: Session = Depe
     a = visible(db, user, application_id)
     interview, done = a.interview, a.interview and a.interview.completed_at
     comments = db.scalars(select(Comment).where(Comment.application_id == a.id).order_by(Comment.id))
-    result = {
+    twins = [other for other in db.scalars(select(Application).where(Application.job_id == a.job_id)) if person(other) == person(a)]
+    return {
         "id": a.id,
-        "candidate": {"id": a.candidate_id, "name": a.candidate.name},
+        "candidate": {"id": a.candidate_id, "name": a.candidate.name, "email": a.candidate.email, "phone": a.candidate.phone},
         "job": {
             "id": a.job_id,
             "title": a.job.title,
@@ -208,26 +240,32 @@ def detail(application_id: int, user: User = Depends(reader), db: Session = Depe
             "report_status": interview.report_status,
             "score": interview.score,
             "suggestion": suggest(interview.score) if interview.score is not None else None,
+            "follows": sorted(FOLLOWS[suggest(interview.score)]) if interview.score is not None else [],
+            "not_asked": [item["question"] for item in transcript(interview) if done and not interview.ended_early and not said(item)],
+            "human": interview.human_requested_at
+            and {"at": interview.human_at, "done_at": interview.human_done_at, "notes": interview.human_notes},
             "summary": interview.report and interview.report["summary"],
             "answers": (interview.report["answers"] if interview.report else transcript(interview)) if done else [],
-        },
+        }
+        | progress(interview),
         "decisions": [
-            {"decision": d.decision, "overrides": d.overrides, "reason": d.reason, "by": d.user.name, "at": d.created_at}
+            {"decision": d.decision, "overrides": d.overrides, "reason": d.reason, "by": d.user.name, "at": d.created_at,
+             "told_at": d.told_at}
             for d in a.decisions
         ],
-        "comments": [{"text": c.text, "by": c.user.name, "at": c.created_at} for c in comments],
+        "comments": [
+            {"id": c.id, "text": c.text, "recommend": c.recommend, "by": c.user.name, "at": c.created_at, "edited": c.edited_at is not None,
+             "mine": c.user_id == user.id}
+            for c in comments
+        ],
+        "source": a.source,
+        "created_at": a.created_at,
+        "score": a.score,
+        "score_parts": a.score_parts,
+        "explanation": a.explanation,
+        "resume": {"status": a.resume.status, "parsed": a.resume.parsed, "is_real": a.resume.is_real},
+        "same_person": [other.id for other in twins if other.id != a.id],
     }
-    if user.role == "recruiter":
-        result["candidate"] |= {"email": a.candidate.email, "phone": a.candidate.phone}
-        result |= {
-            "source": a.source,
-            "created_at": a.created_at,
-            "score": a.score,
-            "score_parts": a.score_parts,
-            "explanation": a.explanation,
-            "resume": {"status": a.resume.status, "parsed": a.resume.parsed, "is_real": a.resume.is_real},
-        }
-    return result
 
 
 @router.post("/applications/{application_id}/report")
@@ -274,11 +312,36 @@ def decide(
 
 class CommentForm(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    recommend: Literal["yes", "no"] | None = None
 
 
 @router.post("/applications/{application_id}/comments", status_code=201)
 def comment(application_id: int, body: CommentForm, user: User = Depends(reader), db: Session = Depends(get_db)):
     application = visible(db, user, application_id)
-    db.add(Comment(application_id=application.id, user_id=user.id, text=body.text.strip()))
-    log(db, user, "comment added", f"application {application.id}")
+    db.add(Comment(application_id=application.id, user_id=user.id, text=body.text.strip(), recommend=body.recommend))
+    log(db, user, "comment added", f"application {application.id}", recommend=body.recommend)
+    db.commit()
+
+
+def own_comment(comment_id: int, user: User = Depends(reader), db: Session = Depends(get_db)):
+    found = db.get(Comment, comment_id)
+    if not found or found.user_id != user.id:
+        missing("comment")
+    visible(db, user, found.application_id)
+    return found
+
+
+@router.put("/comments/{comment_id}")
+def change_comment(
+    body: CommentForm, found: Comment = Depends(own_comment), user: User = Depends(reader), db: Session = Depends(get_db)
+):
+    found.text, found.recommend, found.edited_at = body.text.strip(), body.recommend, datetime.now(UTC)
+    log(db, user, "comment changed", f"application {found.application_id}", recommend=body.recommend)
+    db.commit()
+
+
+@router.delete("/comments/{comment_id}", status_code=204)
+def delete_comment(found: Comment = Depends(own_comment), user: User = Depends(reader), db: Session = Depends(get_db)):
+    log(db, user, "comment deleted", f"application {found.application_id}")
+    db.delete(found)
     db.commit()

@@ -1,5 +1,6 @@
 """The candidate's side. No login, only the secret link, which locks to one browser once the interview starts."""
 
+import html
 import logging
 import secrets
 import time
@@ -7,7 +8,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -17,7 +18,7 @@ from app import providers
 from app.audit import log
 from app.auth import HTTPS, sha256
 from app.db import engine, get_db
-from app.models import Application, Interview, Turn
+from app.models import Application, Company, Interview, Turn, User
 from app.providers import STORAGE
 from app.screening import Parsed
 from app.worker import app as queue
@@ -25,6 +26,8 @@ from app.worker import app as queue
 router = APIRouter(prefix="/api/interview/{token}")
 PLAN = {5: {"core": 2, "resume": 1}, 10: {"core": 3, "resume": 2}}
 KEEP_AUDIO_DAYS = 30
+VOICE_SECONDS = 90  # the clock starts by itself when the browser never says that the voice has finished
+FIX_SECONDS = 90  # how long the last spoken answer can be corrected before the report is written
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
 AUDIO_TYPES = {"audio/webm": ".webm", "video/webm": ".webm", "audio/mp4": ".mp4", "audio/ogg": ".ogg", "audio/wav": ".wav"}
 DEFAULT_CORE = [
@@ -113,20 +116,48 @@ def running(request: Request, interview: Interview = Depends(find)) -> Interview
     return interview
 
 
+def clock_start(turn):
+    """The clock runs only while the candidate can answer, not while the AI thinks, makes its voice or speaks."""
+    limit = turn.created_at + timedelta(seconds=VOICE_SECONDS)
+    return min(turn.voice_ended_at or limit, limit)
+
+
 def seconds_left(interview):
-    return max(0, round(interview.minutes * 60 - (datetime.now(UTC) - interview.consented_at).total_seconds()))
+    now = datetime.now(UTC)
+    turns = [turn for turn in interview.turns if turn.kind != "closing"]
+    used = sum(max(0, ((turn.answered_at or now) - clock_start(turn)).total_seconds()) for turn in turns)
+    return max(0, round(interview.minutes * 60 - used))
 
 
-def show(interview, request):
+def last_heard(interview) -> Turn | None:
+    """The newest answer, if it was spoken. The candidate may correct what speech to text made of it."""
+    answered = [turn for turn in interview.turns if turn.answer]
+    return answered[-1] if answered and answered[-1].audio_path else None
+
+
+def can_correct(interview):
+    if not interview.completed_at:
+        return True
+    in_time = datetime.now(UTC) - interview.completed_at < timedelta(seconds=FIX_SECONDS)
+    return in_time and interview.report_status == "writing" and not interview.ended_early
+
+
+def show(interview, request, db):
+    job, company = interview.application.job, db.get(Company, 1)
     state = {
-        "job_title": interview.application.job.title,
+        "job_title": job.title,
         "minutes": interview.minutes,
         "keep_audio_days": KEEP_AUDIO_DAYS,
+        "company": company.name,
+        "contact": company.contact_email or db.get(User, job.created_by).email,
+        "reply_days": company.reply_days,
     }
+    heard = is_this_browser(interview, request) and can_correct(interview) and last_heard(interview)
+    state["heard"] = {"turn_id": heard.id, "text": heard.answer} if heard else None
     if interview.completed_at:
         return state | {"state": "done"}
     if interview.human_requested_at:
-        return state | {"state": "human_requested"}
+        return state | {"state": "human_requested", "human_at": interview.human_at, "can_undo": can_undo(interview)}
     if not interview.consented_at:
         return state | {"state": "new"}
     if not is_this_browser(interview, request):
@@ -136,13 +167,14 @@ def show(interview, request):
         "state": "running",
         "question_count": len(interview.questions),
         "seconds_left": seconds_left(interview),
+        "clock_runs": clock_start(turn) <= datetime.now(UTC),
         "turn": {"id": turn.id, "number": turn.question_index + 1, "lead_in": turn.lead_in, "text": turn.text},
     }
 
 
 @router.get("")
-def read(request: Request, interview: Interview = Depends(find)):
-    return show(interview, request)
+def read(request: Request, interview: Interview = Depends(find), db: Session = Depends(get_db)):
+    return show(interview, request, db)
 
 
 @router.post("/start")
@@ -151,7 +183,7 @@ def start(request: Request, response: Response, interview: Interview = Depends(f
     if interview.completed_at or interview.human_requested_at:
         raise HTTPException(409, "This interview cannot be started")
     if interview.consented_at:
-        return show(interview, request)
+        return show(interview, request, db)
     if not interview.questions:
         set_questions(interview)
     browser = secrets.token_urlsafe(32)
@@ -162,22 +194,79 @@ def start(request: Request, response: Response, interview: Interview = Depends(f
     name = cookie_name(interview)
     response.set_cookie(name, browser, max_age=86400, httponly=True, samesite="lax", secure=HTTPS)
     request.cookies[name] = browser
-    return show(interview, request)
+    return show(interview, request, db)
+
+
+@router.post("/ready")
+def voice_ended(request: Request, turn_id: int = Form(), interview: Interview = Depends(running), db: Session = Depends(get_db)):
+    """The browser has played the question, so the candidate's time starts."""
+    turn = interview.turns[-1]
+    if turn.id == turn_id and not turn.voice_ended_at:
+        turn.voice_ended_at = datetime.now(UTC)
+        db.commit()
+    return show(interview, request, db)
+
+
+@router.post("/correct")
+def correct(
+    request: Request,
+    turn_id: int = Form(),
+    text: str = Form(min_length=1, max_length=5000),
+    interview: Interview = Depends(find),
+    db: Session = Depends(get_db),
+):
+    """The candidate fixes what speech to text wrote. The first version is kept, and the report says so."""
+    if not is_this_browser(interview, request):
+        raise HTTPException(403, "This interview was started in another browser")
+    turn = last_heard(interview)
+    if not turn or turn.id != turn_id or not can_correct(interview):
+        raise HTTPException(409, "This answer cannot be changed any more")
+    if text.strip() and text.strip() != turn.answer:
+        turn.heard, turn.answer = turn.heard or turn.answer, text.strip()
+        db.commit()
+    return show(interview, request, db)
 
 
 @router.post("/human")
-def ask_for_human(request: Request, interview: Interview = Depends(find), db: Session = Depends(get_db)):
+def ask_for_human(
+    request: Request, background: BackgroundTasks, interview: Interview = Depends(find), db: Session = Depends(get_db)
+):
+    from app.outreach import SITE, send_email
+
     if interview.consented_at:
         raise HTTPException(409, "The interview has already started")
     if not interview.human_requested_at:
         interview.human_requested_at = datetime.now(UTC)
         log(db, None, "human interview requested", f"application {interview.application_id}")
         db.commit()
-    return show(interview, request)
+        job = interview.application.job
+        background.add_task(
+            send_email,
+            db.get(User, job.created_by).email,
+            f"A candidate asks for a human interview: {job.title}",
+            f"<p>A candidate for {html.escape(job.title)} asks for a human interview.</p>"
+            f'<p><a href="{SITE}/candidates/{interview.application_id}">Plan the interview</a></p>',
+        )
+    return show(interview, request, db)
+
+
+def can_undo(interview):
+    return not interview.human_at and not interview.human_done_at
+
+
+@router.post("/human/undo")
+def take_back_human(request: Request, interview: Interview = Depends(find), db: Session = Depends(get_db)):
+    if interview.human_requested_at and not can_undo(interview):
+        raise HTTPException(409, "The recruiter has already planned your interview. Please contact them.")
+    if interview.human_requested_at:
+        interview.human_requested_at = None
+        log(db, None, "human interview request taken back", f"application {interview.application_id}")
+        db.commit()
+    return show(interview, request, db)
 
 
 class Reply(BaseModel):
-    lead_in: str = Field(description="One short neutral sentence that shows you listened. No praise and no judgement.")
+    lead_in: str = Field(description="A neutral reaction of at most eight words. No praise and no judgement.")
     follow_up: str | None = Field(description="One short follow-up question, or null if the answer was clear and complete.")
 
 
@@ -214,21 +303,23 @@ def finish(db, interview, early):
     interview.completed_at, interview.ended_early, interview.report_status = datetime.now(UTC), early, "writing"
     log(db, None, "interview finished", f"application {interview.application_id}", ended_early=early)
     db.commit()
-    write_report.defer(interview_id=interview.id)
+    spoken = not early and last_heard(interview)
+    write_report.configure(schedule_in={"seconds": FIX_SECONDS if spoken else 0}).defer(interview_id=interview.id)
 
 
 @router.post("/answer")
 def answer(
     request: Request,
+    background: BackgroundTasks,
     turn_id: int = Form(),
     text: str | None = Form(None, max_length=5000),
     audio: UploadFile | None = File(None),
     interview: Interview = Depends(running),
     db: Session = Depends(get_db),
 ):
-    turn = interview.turns[-1]
+    arrived, turn = datetime.now(UTC), interview.turns[-1]
     if turn.id != turn_id:  # this answer already arrived
-        return show(interview, request)
+        return show(interview, request, db)
     path = None
     if audio:
         extension = AUDIO_TYPES.get((audio.content_type or "").split(";")[0])
@@ -246,22 +337,32 @@ def answer(
     if not text or not any(letter.isalnum() for letter in text):
         path and path.unlink()
         raise HTTPException(422, "I did not hear an answer. Please try again or type your answer.")
-    turn.answer, turn.audio_path, turn.answered_at = text.strip(), path and str(path), datetime.now(UTC)
+    turn.answer, turn.audio_path, turn.answered_at = text.strip(), path and str(path), arrived
     new = next_turn(interview, turn)
     interview.turns.append(new)
+    db.flush()
+    for words in (new.lead_in, new.text):  # one after the other, so the question is ready when the first words end
+        background.add_task(speak_for, new.id, words)
     if new.kind == "closing":
-        db.flush()
         said = {"id": new.id, "number": new.question_index + 1, "lead_in": new.lead_in, "text": new.text}
         finish(db, interview, early=False)
-        return show(interview, request) | {"turn": said}
+        return show(interview, request, db) | {"turn": said}
     db.commit()
-    return show(interview, request)
+    return show(interview, request, db)
 
 
 @router.post("/end")
 def end(request: Request, interview: Interview = Depends(running), db: Session = Depends(get_db)):
     finish(db, interview, early=True)
-    return show(interview, request)
+    return show(interview, request, db)
+
+
+def speak_for(turn_id: int, words: str):
+    def not_answered():
+        with Session(engine) as db:
+            return not db.scalar(select(Turn.answered_at).where(Turn.id == turn_id))
+
+    return providers.speak(words, not_answered)
 
 
 @router.get("/speech/{turn_id}/{part}")
@@ -272,7 +373,10 @@ def speech(turn_id: int, part: str, request: Request, token: str, db: Session = 
         raise HTTPException(404, "This recording does not exist")
     text = turn.lead_in if part == "lead_in" else turn.text
     db.close()  # making the voice takes a second or two, do not hold a connection for it
-    return FileResponse(providers.speak(text), media_type="audio/wav")
+    path = speak_for(turn_id, text)
+    if not path:
+        raise HTTPException(404, "This question is already answered")
+    return FileResponse(path, media_type="audio/wav")
 
 
 @queue.periodic(cron="0 * * * *")

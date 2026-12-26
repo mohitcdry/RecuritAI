@@ -118,6 +118,7 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     monkeypatch.setattr(providers, "chat", chat)
     mails = []
     monkeypatch.setattr("app.outreach.send_email", lambda to, subject, body: mails.append((to, body)) or True)
+    monkeypatch.setattr(interview, "FIX_SECONDS", 0)
 
     # Job and resume
     managers = {m["name"]: m["id"] for m in recruiter.get("/api/hiring-managers").json()}
@@ -155,7 +156,7 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     person, stranger = TestClient(main.app), TestClient(main.app)
     assert person.get(f"/api/interview/{first}").status_code == 404  # replaced by the second invite
     url = f"/api/interview/{token}"
-    assert person.get(url).json()["state"] == "new"
+    assert person.get(url).json()["state"] == "new" and person.get(url).json()["contact"] == "recruiter@test.local"
     state = person.post(f"{url}/start").json()
     assert state["question_count"] == 5 and state["state"] == "running"
     assert stranger.get(url).json()["state"] == "other_browser"
@@ -168,8 +169,14 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     # The first answer is spoken: our own voice reads it and the offline speech to text hears it
     spoken = providers.speak("I found a mistake in the sales table. I fixed it and told my manager.").read_bytes()
     first_turn = state["turn"]["id"]
+    assert not state["clock_runs"] and state["seconds_left"] == 600
+    assert person.post(f"{url}/ready", data={"turn_id": first_turn}).json()["clock_runs"]
     answer = person.post(f"{url}/answer", data={"turn_id": first_turn}, files={"audio": ("answer", spoken, "audio/wav")})
     state = answer.json()
+    assert state["heard"]["turn_id"] == first_turn and "mistake" in state["heard"]["text"].lower() and not state["clock_runs"]
+    fixed = "I found a mistake in the sales table. I fixed it and told my manager Gita."
+    assert stranger.post(f"{url}/correct", data={"turn_id": first_turn, "text": fixed}).status_code == 403
+    assert person.post(f"{url}/correct", data={"turn_id": first_turn, "text": fixed}).json()["heard"]["text"] == fixed
     assert answer.status_code == 200 and state["turn"]["text"] == "What was the result?"
     again = person.post(f"{url}/answer", data={"turn_id": first_turn, "text": "sent twice"}).json()
     assert again["turn"]["id"] == state["turn"]["id"]
@@ -177,26 +184,44 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     while state["state"] == "running":
         questions.append(state["turn"]["text"])
         state = person.post(f"{url}/answer", data={"turn_id": state["turn"]["id"], "text": "It was wrong. I fixed it."}).json()
+        assert person.post(f"{url}/correct", data={"turn_id": first_turn, "text": "too late"}).status_code == 409
     assert questions[-2:] == ["How did you use SQL?", "What did you automate with Python?"]
     assert state["turn"]["text"] == interview.CLOSING
     assert person.get(url).json()["state"] == "done"
     assert person.post(f"{url}/answer", data={"turn_id": 1, "text": "more"}).status_code == 409
     with Session(engine) as db:
         heard = db.get(Turn, first_turn)
-        assert "mistake" in heard.answer.lower() and Path(heard.audio_path).exists()
+        assert heard.answer == fixed and "mistake" in heard.heard.lower() and Path(heard.audio_path).exists()
 
     # Report
     run_worker()
     report = recruiter.get(f"/api/applications/{row['id']}").json()["interview"]
     assert (report["report_status"], report["score"], report["suggestion"]) == ("done", 80, "report_to_recruiter")
     assert len(report["answers"]) == 5 and report["answers"][0]["follow_up"] == "What was the result?"
+    assert (report["answered"], report["planned"], report["not_asked"]) == (5, 5, [])
+    assert report["answers"][0]["corrected"] and report["answers"][0]["answer"] == fixed
+    assert report["answers"][0]["follow_up_answer"] == "It was wrong. I fixed it."
     assert all(is_real for name, _, is_real in seen if name in ("report", "follow_up"))
-    assert mails[-1][0] == "recruiter@test.local" and "Sita" not in mails[-1][1]
+    assert {to for to, _ in mails[-2:]} == {"recruiter@test.local", "hiring_manager@test.local"} and "Sita" not in str(mails[-2:])
 
     # Hiring manager reads and comments, only on their own jobs
     seen_by_manager = manager.get(f"/api/applications/{row['id']}").json()
-    assert "email" not in seen_by_manager["candidate"] and "resume" not in seen_by_manager
-    assert manager.post(f"/api/applications/{row['id']}/comments", json={"text": "Good fit"}).status_code == 201
+    assert seen_by_manager["candidate"]["email"] == "sita.g@mail.test" and seen_by_manager["score"] == row["score"]
+    page = manager.get(f"/api/applications/{row['id']}/resume/page").json()
+    assert page["kind"] == "word" and page["blocks"][0] == {"kind": "text", "text": "Sita Gurung"}
+    assert "Sita%20Gurung%20resume.docx" in manager.get(f"/api/applications/{row['id']}/resume").headers["content-disposition"]
+    for path in ("resume", "resume/page"):
+        assert staff["other"].get(f"/api/applications/{row['id']}/{path}").status_code == 404
+        assert staff["admin"].get(f"/api/applications/{row['id']}/{path}").status_code == 403
+    assert manager.post(f"/api/applications/{row['id']}/comments", json={"text": "Good fit", "recommend": "yes"}).status_code == 201
+    [note] = manager.get(f"/api/applications/{row['id']}").json()["comments"]
+    assert recruiter.put(f"/api/comments/{note['id']}", json={"text": "no"}).status_code == 404  # not their comment
+    assert manager.put(f"/api/comments/{note['id']}", json={"text": "Not now", "recommend": "no"}).status_code == 200
+    [note] = recruiter.get(f"/api/applications/{row['id']}").json()["comments"]
+    assert (note["text"], note["recommend"], note["edited"], note["mine"]) == ("Not now", "no", True, False)
+    assert manager.delete(f"/api/comments/{note['id']}").status_code == 204
+    [line] = manager.get("/api/reports").json()
+    assert line["averages"] == {"relevance": 4, "evidence": 4, "clarity": 4} and line["commented"] is False
     assert manager.post(f"/api/applications/{row['id']}/decision", json={"decision": "hired"}).status_code == 403
     assert staff["other"].get(f"/api/applications/{row['id']}").status_code == 404
     assert staff["other"].get("/api/reports").json() == []
@@ -206,6 +231,11 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     assert decide(decision="rejected") == 400  # an override without a reason
     assert decide(decision="rejected", reason="Not free until summer") == 201
     assert decide(decision="hired") == 201
+    tell = lambda **body: recruiter.post(f"/api/applications/{row['id']}/tell", json=body).json()
+    assert recruiter.get(f"/api/applications?job_id={job['id']}").json()[0]["told"] is False
+    assert tell(text="Dear Sita,\n<b>Welcome</b>") == {"emailed": True} and "&lt;b&gt;" in mails[-1][1]
+    assert recruiter.get(f"/api/applications?job_id={job['id']}").json()[0]["told"] is True
+    assert recruiter.delete(f"/api/jobs/{job['id']}").status_code == 400  # it has a resume
 
     # Dashboard
     numbers = recruiter.get(f"/api/dashboard?job_id={job['id']}&department=Finance&days=30").json()
@@ -214,7 +244,11 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     assert {key: numbers[key] for key in wanted} == wanted
     assert numbers["gender"] == [{"group": None, "resumes": 1, "invited": 1, "rate": 1.0, "ratio": None, "ok": None}]
     actions = {entry["action"] for entry in staff["admin"].get("/api/audit").json()}
-    assert {"job created", "consent given, interview started", "decision made"} <= actions
+    assert {"job created", "consent given, interview started", "decision made", "resume opened", "resume downloaded", "signed in",
+            "sign-in failed"} <= actions
+    [made] = staff["admin"].get("/api/audit?action=resume downloaded").json()
+    assert (made["user"], made["subject"]) == ("hiring_manager", "Sita Gurung, Junior Data Analyst")
+    assert staff["admin"].get("/api/audit?until=2020-01-01T00:00:00Z").json() == []
 
     # Old recordings go, and deleting a person removes everything
     with Session(engine) as db:
@@ -229,6 +263,50 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     with Session(engine) as db:
         assert db.query(Interview).count() == 0 and db.query(Turn).count() == 0
     assert not list((providers.STORAGE / "resumes").iterdir())
+    [made] = staff["admin"].get("/api/audit?action=resume downloaded").json()
+    assert made["subject"].endswith("(deleted)")
+    assert recruiter.delete(f"/api/jobs/{job['id']}").status_code == 204
+
+
+def test_the_same_person_is_invited_once(staff, monkeypatch, tmp_path):
+    monkeypatch.setattr(providers, "chat", chat)
+    recruiter = staff["recruiter"]
+    job = recruiter.post("/api/jobs", json=JOB).json()
+    for _ in range(2):
+        recruiter.post(f"/api/jobs/{job['id']}/resumes", files=[resume_file(tmp_path)])
+    run_worker()
+    rows = sorted(recruiter.get(f"/api/applications?job_id={job['id']}").json(), key=lambda r: r["id"])
+    assert [r["duplicate"] for r in rows] == [False, True] and [r["ready"] for r in rows] == [True, False]
+    assert recruiter.get(f"/api/applications/{rows[1]['id']}").json()["same_person"] == [rows[0]["id"]]
+    assert [i["application_id"] for i in recruiter.post(f"/api/jobs/{job['id']}/invite-all").json()] == [rows[0]["id"]]
+    assert recruiter.post(f"/api/jobs/{job['id']}/invite-all").json() == []
+    for row in rows:
+        recruiter.delete(f"/api/candidates/{recruiter.get(f'/api/applications/{row['id']}').json()['candidate']['id']}")
+
+
+def test_own_password_and_reset_link(staff, monkeypatch):
+    mails = []
+    monkeypatch.setattr("app.outreach.send_email", lambda to, subject, body: mails.append((to, body)) or True)
+    admin, new = staff["admin"], TestClient(main.app)
+    made = admin.post("/api/users", json={"name": "New", "email": "new@test.local", "password": PASSWORD, "role": "recruiter"}).json()
+    sign_in = lambda password: new.post("/api/login", json={"email": "new@test.local", "password": password}).status_code
+    assert made["must_change_password"] and sign_in(PASSWORD) == 200
+    assert new.get("/api/jobs").status_code == 403  # the admin knows this password, so it only opens the change page
+    change = lambda **body: new.post("/api/me/password", json=body).status_code
+    assert change(current="wrong", password="my own password") == 400 and change(current=PASSWORD, password=PASSWORD) == 400
+    assert change(current=PASSWORD, password="my own password") == 200 and new.get("/api/jobs").status_code == 200
+
+    assert new.post("/api/forgot", json={"email": "nobody@test.local"}).status_code == 204 and not mails
+    assert new.post("/api/forgot", json={"email": "New@test.local"}).status_code == 204
+    token = re.search(r"/reset/([\w-]+)", mails[-1][1])[1]
+    reset = lambda: new.post("/api/reset", json={"token": token, "password": "another password"}).status_code
+    assert reset() == 204 and reset() == 400  # works once
+    assert new.get("/api/me").status_code == 401 and sign_in("another password") == 200
+    assert admin.patch(f"/api/users/{made['id']}", json={"email": "admin@test.local"}).status_code == 409
+    assert admin.patch(f"/api/users/{made['id']}", json={"name": "Newer"}).json()["name"] == "Newer"
+    assert staff["recruiter"].put("/api/company", json={"name": "X"}).status_code == 403
+    assert admin.put("/api/company", json={"name": "Acme", "contact_email": "hr@acme.test", "reply_days": 5}).status_code == 200
+    assert TestClient(main.app).get("/api/company").json() == {"name": "Acme", "contact_email": "hr@acme.test", "reply_days": 5}
 
 
 def test_talent_pool_without_any_ai(staff, monkeypatch):
@@ -249,6 +327,7 @@ def test_talent_pool_without_any_ai(staff, monkeypatch):
     assert rows[0]["score"] >= rows[-1]["score"] and rows[0]["essential"] == [2, 2]
     numbers = recruiter.get(f"/api/dashboard?job_id={job['id']}").json()
     assert [g["group"] for g in numbers["gender"]] == ["woman", "man", "other", None]
+    assert numbers["gender"][2]["resumes"] is None  # only one person
 
 
 def test_human_interview_and_expired_link(staff, monkeypatch):
@@ -260,6 +339,14 @@ def test_human_interview_and_expired_link(staff, monkeypatch):
     url = f"/api/interview/{link['link'].rsplit('/', 1)[1]}"
     assert person.post(f"{url}/human").json()["state"] == "human_requested"
     assert person.post(f"{url}/start").status_code == 409
+    assert person.post(f"{url}/human/undo").json()["state"] == "new"
+    assert person.post(f"{url}/human").json()["can_undo"]
+    plan = lambda **body: recruiter.put(f"/api/applications/{first}/human", json=body)
+    assert plan(at="2027-01-05T10:00:00+05:45").json() == {"emailed": False}
+    assert person.post(f"{url}/human/undo").status_code == 409 and person.get(url).json()["human_at"]
+    assert plan(done=True).status_code == 400 and plan(done=True, notes="Good talk").status_code == 200
+    assert recruiter.get(f"/api/applications/{first}").json()["stage"] == "human_done"
+    assert recruiter.put(f"/api/applications/{second}/human", json={}).status_code == 400
     url = f"/api/interview/{recruiter.post(f'/api/applications/{second}/invite').json()['link'].rsplit('/', 1)[1]}"
     with engine.begin() as connection:
         connection.execute(text("UPDATE interviews SET expires_at = now() - interval '1 minute' WHERE application_id = :id"), {"id": second})

@@ -8,6 +8,7 @@ from typing import Literal
 import httpx2
 import pdfplumber
 from docx import Document
+from docx.table import Table
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, ValidationError
@@ -18,6 +19,7 @@ from app import providers
 from app.audit import log
 from app.auth import missing, require
 from app.db import engine, get_db
+from app.decisions import reader, visible
 from app.models import Application, Candidate, Interview, Job, Resume, Turn, User
 from app.providers import STORAGE
 from app.screening import Parsed, embed_job, explain_score, matching_text, score_application
@@ -58,7 +60,7 @@ def guess_name(text: str) -> str | None:
     return first if re.fullmatch(r"[^\W\d_]+(?:[ .'-]+[^\W\d_]+){1,4}\.?", first) and len(first) < 60 and not title else None
 
 
-@queue.task(name="process_resume")
+@queue.task(name="process_resume", priority=5)
 def process_resume(application_id: int):
     with Session(engine) as db:
         application = db.get(Application, application_id)
@@ -220,13 +222,51 @@ def correct_details(
         explain_score.defer(application_id=item.id)
 
 
-@router.get("/applications/{application_id}/resume")
-def download(application_id: int, _: User = Depends(require("recruiter")), db: Session = Depends(get_db)):
-    application = db.get(Application, application_id) or missing("application")
+def word_blocks(path):
+    """The text of a Word file in reading order, so the browser can show it. The browser itself cannot open Word files."""
+    blocks = []
+    for item in Document(path).iter_inner_content():
+        if isinstance(item, Table):
+            rows = [list(dict.fromkeys(cell.text.strip() for cell in row.cells)) for row in item.rows]
+            blocks.append({"kind": "table", "rows": rows})
+        elif text := item.text.strip():
+            style = (item.style and item.style.name) or ""
+            kinds = {"Title": "title", "Heading": "heading", "List": "item"}
+            blocks.append({"kind": next((kind for start, kind in kinds.items() if style.startswith(start)), "text"), "text": text})
+    return blocks
+
+
+def resume_path(application):
     path = Path(application.resume.file_path)
-    if not path.exists():
-        missing("file")
-    return FileResponse(path, filename=f"resume-{application.candidate_id}{path.suffix}")
+    return path if path.exists() else missing("file")
+
+
+@router.get("/applications/{application_id}/resume/page")
+def resume_page(application_id: int, user: User = Depends(reader), db: Session = Depends(get_db)):
+    """What the resume window needs: the text of a Word file, or the news that it is a PDF."""
+    application = visible(db, user, application_id)
+    path = resume_path(application)
+    log(db, user, "resume opened", f"application {application.id}")
+    db.commit()
+    if path.suffix == ".pdf":
+        return {"kind": "pdf", "blocks": []}
+    try:
+        return {"kind": "word", "blocks": word_blocks(path)}
+    except Exception as error:  # broken files fail in many ways inside the Word library
+        logging.warning("Resume %s cannot be shown: %s", application.resume_id, type(error).__name__)
+        raise HTTPException(422, "This file cannot be shown here. Download it to open it.")
+
+
+@router.get("/applications/{application_id}/resume")
+def resume_file(application_id: int, show: bool = False, user: User = Depends(reader), db: Session = Depends(get_db)):
+    application = visible(db, user, application_id)
+    path = resume_path(application)
+    if show and path.suffix == ".pdf":
+        headers = {"X-Content-Type-Options": "nosniff"}
+        return FileResponse(path, media_type="application/pdf", content_disposition_type="inline", headers=headers)
+    log(db, user, "resume downloaded", f"application {application.id}")
+    db.commit()
+    return FileResponse(path, filename=f"{application.candidate.name} resume{path.suffix}")
 
 
 @router.delete("/candidates/{candidate_id}", status_code=204)

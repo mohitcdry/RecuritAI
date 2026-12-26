@@ -11,7 +11,7 @@ Write that part of the report at the end of each sprint.
 | 3 | 18 to 31 Jan | AI voice interview | A full spoken interview works | Built, waiting for the owner's test |
 | 4 | 1 to 7 Feb | Report, suggestions, overrides | Every score band goes to the right place | Built, waiting for the owner's test |
 | 5 | 8 to 14 Feb | Dashboard, hiring manager view | Job to dashboard works end to end | Built, waiting for the owner's test |
-| 6 | 15 to 28 Feb | User testing, fixes, AWS, report, demo practice | Demo runs twice without errors | Not started |
+| 6 | 15 to 28 Feb | User testing, fixes, AWS, report, demo practice | Demo runs twice without errors | Started: first UX round done (45 fixes) |
 
 ## Checklists
 

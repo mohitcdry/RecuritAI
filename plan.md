@@ -18,8 +18,8 @@ Based on "RecuritAI: the complete plan" (version 2, 22 December 2026). Dates and
 | Role | Can do | Login |
 | --- | --- | --- |
 | Recruiter | Jobs, uploads, ranked list, invites, reports, decisions | Yes |
-| Admin | Accounts, permissions, settings | Yes |
-| Hiring manager | Read reports for their own jobs and comment | Yes, view only |
+| Admin | Accounts, permissions, audit log, company name and contact | Yes |
+| Hiring manager | Read reports, resumes and contact details of interviewed people for their own jobs, recommend yes or no, comment | Yes, view only |
 | Candidate | Consent, do the interview, or ask for a human one | No, secret link only |
 
 ## Architecture
@@ -55,7 +55,7 @@ API (FastAPI) ---- PostgreSQL + pgvector ---- Worker
 | Part | Choice |
 | --- | --- |
 | Back end | Python + FastAPI |
-| Front end | React + TypeScript |
+| Front end | React + TypeScript, styled with Tailwind CSS |
 | Database | PostgreSQL + pgvector |
 | Worker queue | Procrastinate (kept in the database) |
 | Resume text | pdfplumber, python-docx |
@@ -121,6 +121,7 @@ The formula sets the score. A language model never changes it, it only explains 
 
 - Like a Zoom call: the candidate sees their own live camera next to the AI interviewer. They talk, pause, and the AI replies (target 3 seconds). Typing is the backup.
 - The camera can be turned off. For now the video is only shown live on the candidate's own screen. It is not saved, sent anywhere or analysed.
+- The clock runs only while the candidate can answer. 7 seconds of silence end an answer, with a countdown before that. The candidate can correct what speech to text wrote, for 90 seconds after the answer.
 - 10 minutes: welcome, 3 core questions, 2 resume questions, closing, at most 1 follow-up per answer.
 - 5 minutes: welcome, 2 core and 1 resume question, closing.
 - Consent first, with the option to ask for a human interview.
@@ -135,15 +136,16 @@ Each answer is marked against a rubric and every mark quotes the candidate's wor
 | Interview score | Suggestion |
 | --- | --- |
 | 86 to 100 | Direct hire recommendation, a recruiter must confirm |
-| 71 to 85 | Email the report to the recruiter |
+| 71 to 85 | Report to the recruiter |
 | 50 to 70 | Review queue |
 | Below 50 | Back to the talent pool, not an automatic rejection |
 
+The recruiter and the hiring manager get an email for every finished interview.
 A recruiter can override any suggestion and must write why. It goes in the audit log.
 
 ## Dashboard
 
-Inside the React app: open jobs, resumes, invited, interviewed, hiring funnel, score bands, fairness table (four-fifths rule, optional group data, never used for scoring), applicant sources, overrides, drop-off, time to hire, filters by job, department and date.
+Inside the React app: open jobs, resumes, invited, interviewed, hiring funnel, score bands, fairness table (four-fifths rule, optional group data, never used for scoring, groups under 5 people are not shown), applicant sources, overrides, drop-off, time to hire, filters by job, department and date.
 
 ## Protection
 
