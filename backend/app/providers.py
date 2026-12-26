@@ -17,17 +17,30 @@ STORAGE = Path(os.environ.get("STORAGE", "/storage"))
 GROQ = "https://api.groq.com/openai/v1"
 
 PROVIDERS = {
-    "groq": (GROQ, "GROQ_API_KEY", ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]),
-    "glm": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", ["z-ai/glm-5.3:free"]),
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", ["gemini-3.5-flash-lite"]),
+    "groq": (GROQ, "GROQ_API_KEY"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
+    "nvidia": ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
 }
-# Only for made-up data. Real data always uses REAL_DATA.
-TEST_DATA = {
-    "parse": ["gemini", "glm", "groq"],
-    "explain": ["glm", "groq"],
-    "questions": ["glm", "groq"],
-}
-REAL_DATA = ["groq"]
+# Each list is tried from top to bottom.
+REAL_DATA = [
+    ("groq", "openai/gpt-oss-120b"),
+    ("groq", "openai/gpt-oss-20b"),
+    ("groq", "qwen/qwen3.8-27b"),
+]
+# Only for made-up data. Gemini, then six free fallbacks, best first. Groq is last, to keep its daily limit for real people.
+TEST_DATA = [
+    ("gemini", "gemini-3.5-flash-lite"),
+    ("gemini", "gemini-3.1-flash-lite"),
+    ("gemini", "gemini-3.5-flash"),
+    ("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b"),
+    ("openrouter", "nvidia/nemotron-3.5-super-vl:free"),
+    ("nvidia", "poolside/laguna-xs-2.1"),
+    ("nvidia", "qwen/qwen4-35b-a3b"),
+    ("openrouter", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
+    ("openrouter", "recursive/flint-v1.1:free"),
+    *REAL_DATA,
+]
 
 
 class ProviderError(Exception):
@@ -36,8 +49,8 @@ class ProviderError(Exception):
 
 def chat[Shape: BaseModel](job: str, instructions: str, data: str, shape: type[Shape], *, is_real: bool, live=False) -> Shape:
     """Ask a language model for JSON of the given shape. A live call gives up quickly, a background call waits for free limits."""
-    names = REAL_DATA if is_real else TEST_DATA[job]
-    options = [(PROVIDERS[n][0], os.environ.get(PROVIDERS[n][1]), model, n) for n in names for model in PROVIDERS[n][2]]
+    models = REAL_DATA if is_real else TEST_DATA
+    options = [(PROVIDERS[name][0], os.environ.get(PROVIDERS[name][1]), model, name) for name, model in models]
     options = [option for option in options if option[1]]
     if not options:
         raise ProviderError("No key is set for a model that may see this data")

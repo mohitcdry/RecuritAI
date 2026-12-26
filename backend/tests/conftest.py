@@ -7,7 +7,7 @@ import os
 import tempfile
 
 os.environ |= {"POSTGRES_DB": "recuritai_test", "STORAGE": tempfile.mkdtemp()}
-for key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "BREVO_API_KEY"):
+for key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "NVIDIA_API_KEY", "BREVO_API_KEY"):
     os.environ[key] = ""  # tests never call a real service
 
 import psycopg

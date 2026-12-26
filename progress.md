@@ -26,7 +26,7 @@ Last updated: 26 December 2026
 ## Checked with real keys (26 December, made-up data only)
 
 - Both Groq models and Gemini answer a small test (1 to 2 seconds). Groq speech to text works on a computer voice (0.4 seconds).
-- GLM through OpenRouter: the key works, but the free model was too busy (error 429) four times. The app uses Groq when that happens.
+- Free models compared on the app's own three tasks. Made-up data now uses three Gemini models, then six fallbacks (three from NVIDIA, three from OpenRouter), and real people's data has a third Groq model. The order and marks are in `plan.md`. GLM 5.3 was dropped because it was always busy.
 - Brevo: the domain `mohitchaudhary.com.np` is confirmed (4 DNS records in Cloudflare) and `hr@mohitchaudhary.com.np` is an active sender. Brevo accepted a test email sent with the app's own email code. Replies to it are forwarded to the owner's Gmail by Cloudflare Email Routing.
 - 36 of 36 automatic tests pass again, and all three demo accounts can sign in.
 

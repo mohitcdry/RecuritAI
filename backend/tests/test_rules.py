@@ -27,7 +27,7 @@ def calls(monkeypatch):
 
     monkeypatch.setattr(providers.httpx2, "post", post)
     monkeypatch.setattr(providers.time, "sleep", lambda _: None)
-    for key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY"):
+    for key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "NVIDIA_API_KEY"):
         monkeypatch.setenv(key, "test")
     return called
 
@@ -42,7 +42,9 @@ def test_real_data_only_goes_to_groq(calls, job):
 def test_made_up_data_may_use_the_free_models(calls):
     with pytest.raises(providers.ProviderError):
         providers.chat("parse", "", "", Answer, is_real=False, live=True)
-    assert "generativelanguage.googleapis.com" in calls[0]
+    assert all("generativelanguage.googleapis.com" in url for url in calls[:3])
+    assert all("nvidia.com" in url or "openrouter.ai" in url for url in calls[3:9])  # the six free fallbacks
+    assert all(url.startswith("https://api.groq.com/") for url in calls[9:]) and len(calls) > 9
 
 
 def test_answer_inside_a_code_block_and_a_bad_answer(monkeypatch):

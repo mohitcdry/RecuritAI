@@ -34,7 +34,7 @@ After changing `.env`, run `docker compose up -d` again.
 | Key | With it | Without it |
 | --- | --- | --- |
 | `GROQ_API_KEY` | Resume parsing for real people, follow-up questions, reports, fast speech to text | Resumes need a manual look, no follow-ups, no reports, slower offline speech to text |
-| `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | Free models for made-up resumes only | Groq does that work |
+| `GEMINI_API_KEY`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY` | Free models for made-up resumes only | Groq does that work |
 | `BREVO_API_KEY` | Invites and report emails are sent | The invite link is shown to the recruiter to copy |
 
 Before a real person uses the app, turn on zero data retention in the Groq console.
