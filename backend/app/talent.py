@@ -89,7 +89,7 @@ def process_resume(application_id: int):
             try:
                 parsed = providers.chat(
                     "parse",
-                    "Copy the facts of this resume into fields. List every skill, tool and method it mentions. "
+                    "Copy the facts of this resume into fields. List every skill, tool and method it mentions, also those named only in projects. "
                     "Do not add anything the resume does not say. Leave out what is missing.",
                     safe_text,
                     Parsed,
