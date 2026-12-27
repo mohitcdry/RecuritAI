@@ -7,6 +7,6 @@ export default defineConfig({
   server: {
     proxy: { '/api': 'http://api:8000' },
     // Docker on Windows does not report file changes, so Vite has to look for them.
-    watch: { usePolling: true },
+    watch: { usePolling: true, interval: 1000 },
   },
 })

@@ -127,13 +127,37 @@ def transcribe(path: Path) -> str:
 # Voice
 
 voice_lock = threading.Lock()
+GPU_VOICE = Path("/models/kokoro-v1.0.fp16-gpu.onnx")  # only there when the image is built with docker-compose.gpu.yml
 
 
 @cache
-def kokoro():
+def kokoro(gpu: bool):
+    import onnxruntime
     from kokoro_onnx import Kokoro
 
-    return Kokoro("/models/kokoro-v1.0.int8.onnx", "/models/voices-v1.0.bin")
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = 2  # all four cores are only a little faster and make the laptop hot
+    if gpu:
+        onnxruntime.preload_dlls()
+        onnxruntime.set_default_logger_severity(3)  # errors only, the card gives hundreds of harmless warnings
+        options.log_severity_level = 3
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")  # less work for the processor
+        cuda = {"cudnn_conv_algo_search": "DEFAULT", "arena_extend_strategy": "kSameAsRequested"}  # saves memory on the card
+        session = onnxruntime.InferenceSession(GPU_VOICE, options, [("CUDAExecutionProvider", cuda), "CPUExecutionProvider"])
+        if "CUDAExecutionProvider" not in session.get_providers():
+            raise ProviderError("The graphics card is not available")
+    else:
+        session = onnxruntime.InferenceSession("/models/kokoro-v1.0.int8.onnx", options)
+    return Kokoro.from_session(session, "/models/voices-v1.0.bin")
+
+
+def make_voice(text: str):
+    if GPU_VOICE.exists():
+        try:
+            return kokoro(True).create(text, voice="af_heart", speed=1.0, lang="en-us")
+        except Exception as error:  # a full or missing card must not stop an interview
+            logging.warning("The graphics card could not make the voice (%s), using the processor", type(error).__name__)
+    return kokoro(False).create(text, voice="af_heart", speed=1.0, lang="en-us")
 
 
 def speech_path(text: str) -> Path:
@@ -150,7 +174,7 @@ def speak(text: str, wanted=lambda: True) -> Path | None:
             return path
         if not wanted():
             return None
-        samples, rate = kokoro().create(text, voice="af_heart", speed=1.0, lang="en-us")
+        samples, rate = make_voice(text)
     path.parent.mkdir(parents=True, exist_ok=True)
     unfinished = path.with_suffix(f".{threading.get_ident()}")
     with wave.open(str(unfinished), "wb") as file:

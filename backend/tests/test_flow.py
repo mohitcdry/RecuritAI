@@ -180,11 +180,14 @@ def test_job_to_dashboard(staff, monkeypatch, tmp_path):
     assert answer.status_code == 200 and state["turn"]["text"] == "What was the result?"
     again = person.post(f"{url}/answer", data={"turn_id": first_turn, "text": "sent twice"}).json()
     assert again["turn"]["id"] == state["turn"]["id"]
+    held, speak = [], providers.speak
+    monkeypatch.setattr(providers, "speak", lambda *args: held.append(engine.pool.checkedout()) or speak(*args))
     questions = []
     while state["state"] == "running":
         questions.append(state["turn"]["text"])
         state = person.post(f"{url}/answer", data={"turn_id": state["turn"]["id"], "text": "It was wrong. I fixed it."}).json()
         assert person.post(f"{url}/correct", data={"turn_id": first_turn, "text": "too late"}).status_code == 409
+    assert held and not any(held)  # no database connection is kept while a voice is made
     assert questions[-2:] == ["How did you use SQL?", "What did you automate with Python?"]
     assert state["turn"]["text"] == interview.CLOSING
     assert person.get(url).json()["state"] == "done"

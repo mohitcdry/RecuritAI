@@ -157,5 +157,20 @@ def test_small_helpers():
 
 
 def test_no_voice_for_a_question_that_is_already_answered(monkeypatch):
-    monkeypatch.setattr(providers, "kokoro", lambda: pytest.fail("a voice was made"))
+    monkeypatch.setattr(providers, "make_voice", lambda text: pytest.fail("a voice was made"))
     assert providers.speak("Nobody will hear these words.", lambda: False) is None
+
+
+def test_the_processor_makes_the_voice_when_the_card_cannot(monkeypatch, tmp_path):
+    class Voice:
+        def __init__(self, gpu):
+            self.gpu = gpu
+
+        def create(self, text, **_):
+            if self.gpu:
+                raise RuntimeError("out of memory")
+            return "processor", 24000
+
+    monkeypatch.setattr(providers, "GPU_VOICE", tmp_path)
+    monkeypatch.setattr(providers, "kokoro", Voice)
+    assert providers.make_voice("Hello.") == ("processor", 24000)

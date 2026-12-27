@@ -341,6 +341,7 @@ def answer(
     new = next_turn(interview, turn)
     interview.turns.append(new)
     db.flush()
+    background.add_task(db.close)  # voices can wait in line for long, do not hold a connection for them
     for words in (new.lead_in, new.text):  # one after the other, so the question is ready when the first words end
         background.add_task(speak_for, new.id, words)
     if new.kind == "closing":

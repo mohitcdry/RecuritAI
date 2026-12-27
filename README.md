@@ -82,6 +82,17 @@ All of them have a free plan. After changing `.env`, run `docker compose up -d` 
 
 **Before a real person uses it**, turn on zero data retention in the Groq console.
 
+### Faster voice with an NVIDIA card (optional)
+
+The interview voice is about three times faster on a card with 2 GB or more, and the processor has less to do. The image gets about 4 GB bigger.
+
+```powershell
+Copy-Item docker-compose.gpu.yml docker-compose.override.yml
+docker compose up -d --build
+```
+
+If the card is missing or full, the processor makes the voice. To go back, delete `docker-compose.override.yml` and run `docker compose up -d`.
+
 ### Try everything
 
 1. Sign in as the recruiter, open the job and press **Import from the talent pool** (20 made-up people).
@@ -127,10 +138,8 @@ docker compose exec api python -m app.agreement JOB_NUMBER data/top10.txt
 
 ## Where it stands
 
-All planned features work, and 44 automatic tests pass. It is **not ready for real hiring yet**:
+All planned features work, and 45 automatic tests pass. It is **not ready for real hiring yet**:
 
 - Docker Compose starts development servers. Production containers and HTTPS are still to come.
 - It was tested with made-up people only. Real voices and accents, real phones, Safari and Firefox are not tested yet.
 - Groq's free limits allow about four 10 minute interviews a day (estimate).
-
-More detail: [plan](plan.md), [milestones](milestone.md), [progress](progress.md) and [the 45 usability problems found and fixed](ux-problems.md).

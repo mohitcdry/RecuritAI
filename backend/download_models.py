@@ -8,8 +8,14 @@ from faster_whisper import WhisperModel
 
 KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 
-Path("/models").mkdir(exist_ok=True)
-for name in ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin"):
+
+def get_voice(name):
     urlretrieve(KOKORO + name, f"/models/{name}")
-TextEmbedding("BAAI/bge-small-en-v1.5", cache_dir="/models/fastembed")
-WhisperModel("small.en", device="cpu", compute_type="int8", download_root="/models/whisper")
+
+
+if __name__ == "__main__":
+    Path("/models").mkdir(exist_ok=True)
+    get_voice("kokoro-v1.0.int8.onnx")
+    get_voice("voices-v1.0.bin")
+    TextEmbedding("BAAI/bge-small-en-v1.5", cache_dir="/models/fastembed")
+    WhisperModel("small.en", device="cpu", compute_type="int8", download_root="/models/whisper")
