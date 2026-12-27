@@ -27,5 +27,8 @@ models/
 Thumbs.db
 .vscode/
 
+# this computer only, for example a copy of docker-compose.gpu.yml
+docker-compose.override.yml
+
 # graphify map, can be rebuilt with /graphify
 graphify-out/

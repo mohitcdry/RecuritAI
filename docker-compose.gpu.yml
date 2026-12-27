@@ -1,0 +1,10 @@
+# Makes the AI voice in interviews on an NVIDIA card. To use it, copy this file to docker-compose.override.yml and run: docker compose up -d --build
+# The worker stays on the processor: it has time, and two voices at once do not fit on a card with 2 GB.
+services:
+  api:
+    image: recuritai-backend-gpu
+    build:
+      context: ./backend
+      args:
+        GPU: "1"
+    gpus: all

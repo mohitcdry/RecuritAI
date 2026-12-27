@@ -14,6 +14,7 @@ Last updated: 26 December 2026
 - **All 45 UX problems are fixed** (26 December). What was done for each is in `ux-problems.md`. The biggest changes: resumes open inside the app, the interview clock stops while the AI speaks or thinks, a pause no longer cuts people off, human interviews can be planned, and candidates can be told the decision. Hiring managers see phone number and email (owner's decision). The database got new columns, so other copies need `docker compose up -d` once.
 - All dropdowns have a list in the app's own style (26 December). It is a small block in `frontend/src/index.css`, no new package. Browsers that cannot style it yet show their own list.
 - Lighter on the laptop (27 December). Making the voice uses 2 processor cores, not 4, and takes 6.7 seconds for three questions (before 6.4). At rest all containers use about 350 MB of memory and 2% of one core (before 8%). Also fixed: with several fast interviews at once the server ran out of database connections and answered with an error after 30 seconds. Seven at once now work.
+- The interview voice runs on the laptop's MX450 card (27 December), about three times faster: usual questions under 1 second, a very long one 4 seconds (processor: 13 to 16). It is switched on by `docker-compose.override.yml`, which is not in git. The worker stays on the processor, because two voices at once do not fit on 2 GB. Without a card the processor takes over.
 
 ## In progress
 

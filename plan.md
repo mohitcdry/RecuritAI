@@ -61,7 +61,7 @@ API (FastAPI) ---- PostgreSQL + pgvector ---- Worker
 | Resume text | pdfplumber, python-docx |
 | Matching | bge-small, on our server |
 | Speech to text | Groq Whisper, faster-whisper as offline backup |
-| AI voice | Kokoro, on our server |
+| AI voice | Kokoro, on our server. In interviews on the NVIDIA card if there is one |
 | Email | Brevo, from mohitchaudhary.com.np (DNS on Cloudflare) |
 | Packaging | Docker Compose |
 | Hosting | AWS for the demo, Lenovo LOQ as fallback, Dell Vostro as spare |
