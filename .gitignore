@@ -32,3 +32,12 @@ docker-compose.override.yml
 
 # graphify map, can be rebuilt with /graphify
 graphify-out/
+
+# working notes and AI assistant settings, kept on this computer only
+.claude/
+CLAUDE.md
+plan.md
+build-plan.md
+milestone.md
+progress.md
+ux-problems.md

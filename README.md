@@ -93,15 +93,6 @@ docker compose up -d --build
 
 If the card is missing or full, the processor makes the voice. To go back, delete `docker-compose.override.yml` and run `docker compose up -d`.
 
-### Less memory on Windows (optional)
-
-The app needs about 0.5 GB at rest and at most about 3.5 GB, but Docker on Windows may keep up to half of the computer's memory as file cache. To limit it, put this in `.wslconfig` in your user folder, then run `wsl --shutdown` and start Docker Desktop again. It counts for everything that runs in WSL.
-
-```ini
-[wsl2]
-memory=5GB
-```
-
 ### Try everything
 
 1. Sign in as the recruiter, open the job and press **Import from the talent pool** (20 made-up people).
@@ -147,10 +138,8 @@ docker compose exec api python -m app.agreement JOB_NUMBER data/top10.txt
 
 ## Where it stands
 
-All planned features work, and 44 automatic tests pass. It is **not ready for real hiring yet**:
+All planned features work, and 45 automatic tests pass. It is **not ready for real hiring yet**:
 
 - Docker Compose starts development servers. Production containers and HTTPS are still to come.
 - It was tested with made-up people only. Real voices and accents, real phones, Safari and Firefox are not tested yet.
 - Groq's free limits allow about four 10 minute interviews a day (estimate).
-
-More detail: [plan](plan.md), [milestones](milestone.md), [progress](progress.md) and [the 45 usability problems found and fixed](ux-problems.md).
