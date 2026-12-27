@@ -68,7 +68,12 @@ def matching_text(parsed: Parsed) -> str:
 
 
 def split_skills(skills, text):
-    found = [s for s in skills if re.search(rf"(?<![a-z0-9]){re.escape(s.lower())}(?![a-z0-9+#])", text.lower())]
+    """A skill such as "FastAPI or Django" is found when the resume has one of them."""
+
+    def mentioned(skill):
+        return re.search(rf"(?<![a-z0-9]){re.escape(skill)}(?![a-z0-9+#])", text.lower())
+
+    found = [s for s in skills if any(mentioned(option) for option in re.split(r"\s+or\s+", s.lower()))]
     return found, [s for s in skills if s not in found]
 
 

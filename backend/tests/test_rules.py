@@ -70,6 +70,7 @@ def test_personal_details_are_removed():
 
 def test_skills_match_whole_words():
     assert split_skills(["Java", "C", "C++", "SQL"], "JavaScript, C++ and sql.") == (["C++", "SQL"], ["Java", "C"])
+    assert split_skills(["FastAPI or Django", "Go or Rust"], "Django framework, good") == (["FastAPI or Django"], ["Go or Rust"])
 
 
 def test_overlapping_jobs_count_once():
