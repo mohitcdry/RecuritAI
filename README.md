@@ -93,6 +93,15 @@ docker compose up -d --build
 
 If the card is missing or full, the processor makes the voice. To go back, delete `docker-compose.override.yml` and run `docker compose up -d`.
 
+### Less memory on Windows (optional)
+
+The app needs about 0.5 GB at rest and at most about 3.5 GB, but Docker on Windows may keep up to half of the computer's memory as file cache. To limit it, put this in `.wslconfig` in your user folder, then run `wsl --shutdown` and start Docker Desktop again. It counts for everything that runs in WSL.
+
+```ini
+[wsl2]
+memory=5GB
+```
+
 ### Try everything
 
 1. Sign in as the recruiter, open the job and press **Import from the talent pool** (20 made-up people).
