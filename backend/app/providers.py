@@ -132,8 +132,11 @@ voice_lock = threading.Lock()
 @cache
 def kokoro():
     from kokoro_onnx import Kokoro
+    from onnxruntime import InferenceSession, SessionOptions
 
-    return Kokoro("/models/kokoro-v1.0.int8.onnx", "/models/voices-v1.0.bin")
+    options = SessionOptions()
+    options.intra_op_num_threads = 2  # all four cores are only a little faster and make the laptop hot
+    return Kokoro.from_session(InferenceSession("/models/kokoro-v1.0.int8.onnx", options), "/models/voices-v1.0.bin")
 
 
 def speech_path(text: str) -> Path:

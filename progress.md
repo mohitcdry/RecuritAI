@@ -13,6 +13,7 @@ Last updated: 26 December 2026
 - The website is now styled with Tailwind CSS (26 December), at the owner's request. The design is the same. Colours and sizes are set once in `frontend/src/index.css`, and shared buttons, cards and labels are in `frontend/src/ui.tsx`. The packages changed, so other copies need `docker compose up -d --build -V` once.
 - **All 45 UX problems are fixed** (26 December). What was done for each is in `ux-problems.md`. The biggest changes: resumes open inside the app, the interview clock stops while the AI speaks or thinks, a pause no longer cuts people off, human interviews can be planned, and candidates can be told the decision. Hiring managers see phone number and email (owner's decision). The database got new columns, so other copies need `docker compose up -d` once.
 - All dropdowns have a list in the app's own style (26 December). It is a small block in `frontend/src/index.css`, no new package. Browsers that cannot style it yet show their own list.
+- Lighter on the laptop (27 December). Making the voice uses 2 processor cores, not 4, and takes 6.7 seconds for three questions (before 6.4). At rest all containers use about 350 MB of memory and 2% of one core (before 8%). Also fixed: with several fast interviews at once the server ran out of database connections and answered with an error after 30 seconds. Seven at once now work.
 
 ## In progress
 
