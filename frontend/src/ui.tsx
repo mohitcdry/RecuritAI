@@ -402,7 +402,7 @@ export function useInvites() {
           {invites.length === 0 && 'Nobody new is above the invite score.'}
           {sent > 0 && `${sent} invited by email. `}
           {unsent.length > 0 &&
-            'These emails were not sent, because email is not set up or the address is made up. Copy the links now, they are shown only once.'}
+            'These emails were not sent. Email is not set up, the address is made up, or the email service refused it. Copy the links now, they are shown only once.'}
         </p>
         {unsent.length > 1 && (
           <div className="mt-3">

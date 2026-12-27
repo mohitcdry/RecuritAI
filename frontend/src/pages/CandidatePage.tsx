@@ -294,7 +294,7 @@ export function TellCard({ detail, onSaved }: { detail: Detail; onSaved: () => v
     <Card title="Tell the candidate">
       <p className="mb-3">The candidate does not know the decision yet. Read the message first, you can change it.</p>
       <Problem>{error}</Problem>
-      {failed && <p role="status" className={notice()}>The email was not sent, because email is not set up or the address is made up. Copy the text and send it yourself.</p>}
+      {failed && <p role="status" className={notice()}>The email was not sent. Email is not set up, the address is made up, or the email service refused it. Copy the text and send it yourself.</p>}
       <Field label={`Message to ${detail.candidate.email ?? 'the candidate, who has no email here'}`}>
         <textarea rows={9} maxLength={5000} value={words} onChange={(event) => setText(event.target.value)} />
       </Field>
