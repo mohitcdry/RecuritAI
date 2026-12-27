@@ -14,7 +14,7 @@ from app.audit import log
 from app.auth import missing, require, sha256
 from app.db import get_db
 from app.interview import plan_interview
-from app.jobs import ready_to_invite
+from app.jobs import NO_MAIL, email_failed, ready_to_invite
 from app.models import Application, Company, Interview, Job, User
 from app.talent import interview_files
 
@@ -26,8 +26,7 @@ LINK_DAYS = 7
 def send_email(to: str | None, subject: str, body: str) -> bool:
     """Returns False when the email could not be sent, so the caller can say so."""
     key, sender = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
-    # Made-up people use example.com and demo accounts demo.local. Mail there bounces and would hurt our sender name.
-    if not (key and sender and to) or to.endswith(("@example.com", ".local")):
+    if not (key and sender and to) or to.endswith(NO_MAIL):
         return False
     message = {"sender": {"name": "RecuritAI", "email": sender}, "to": [{"email": to}], "subject": subject, "htmlContent": body}
     try:
@@ -38,6 +37,47 @@ def send_email(to: str | None, subject: str, body: str) -> bool:
         status = getattr(getattr(error, "response", None), "status_code", "")
         logging.warning("Email was not sent: %s %s", type(error).__name__, status)
         return False
+
+
+def email_page(heading, *lines, facts=(), button=None, after=(), company="") -> str:
+    """The one look for every email. Pass plain text, it is made safe here. Mail programs only understand tables and inline styles."""
+    safe, name = html.escape, html.escape(company or "RecuritAI")
+    text = lambda line, style: f'<p style="margin:0 0 14px;{style}">{safe(line)}</p>'
+    rows = "".join(
+        f'<tr><td style="padding:8px 16px;color:#4c5d63">{safe(label)}</td>'
+        f'<td style="padding:8px 16px;font-weight:600">{safe(value)}</td></tr>'
+        for label, value in facts
+    )
+    parts = [f'<h1 style="margin:0 0 18px;font-size:22px;line-height:1.3">{safe(heading)}</h1>']
+    parts += [text(line, "") for line in lines]
+    if rows:
+        parts.append(
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+            f'style="margin:6px 0 20px;background:#e6f0f0;border-radius:8px;font-size:15px">{rows}</table>'
+        )
+    if button:
+        words, link = safe(button[0]), safe(button[1])
+        parts.append(
+            '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 14px"><tr>'
+            '<td style="background:#0f5e63;border-radius:8px">'
+            f'<a href="{link}" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:600;text-decoration:none">{words}</a>'
+            "</td></tr></table>"
+            '<p style="margin:0 0 20px;font-size:13px;color:#4c5d63">The button does not work? Copy this link: '
+            f'<a href="{link}" style="color:#0f5e63;word-break:break-all">{link}</a></p>'
+        )
+    parts += [text(line, "font-size:14px;color:#4c5d63") for line in after]
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>'
+        '<body style="margin:0;background:#f6f8f8">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f8f8"><tr><td align="center" style="padding:24px 12px">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #dce3e4;'
+        'border-radius:12px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#16252a">'
+        f'<tr><td style="padding:18px 28px;background:#0f5e63;border-radius:11px 11px 0 0;color:#ffffff;font-size:18px;font-weight:600">{name}</td></tr>'
+        f'<tr><td style="padding:28px 28px 14px">{"".join(parts)}</td></tr>'
+        '<tr><td style="padding:14px 28px;border-top:1px solid #dce3e4;font-size:12px;color:#4c5d63">'
+        "This email was sent with RecuritAI.</td></tr>"
+        "</table></td></tr></table></body></html>"
+    )
 
 
 def invite(db, user, application: Application):
@@ -66,19 +106,33 @@ def invite(db, user, application: Application):
     plan_interview.defer(interview_id=interview.id)
     link = f"{SITE}/interview/{token}"
     company = db.get(Company, 1)
-    hiring = f" at {html.escape(company.name)}" if company.name else ""
-    contact = html.escape(company.contact_email or user.email)
+    hiring = f" at {company.name}" if company.name else ""
     sent = send_email(
         application.candidate.email,
         f"Your interview for {job.title}",
-        f"<p>Hello {html.escape(application.candidate.name)},</p>"
-        f"<p>We would like to invite you to an interview for {html.escape(job.title)}{hiring}.</p>"
-        f"<p>It is a {job.interview_minutes} minute spoken interview in English with an AI interviewer. "
-        "You need a microphone and a quiet place. You can also ask for a human interview on the first page.</p>"
-        f'<p><a href="{link}">Open your interview</a></p>'
-        f"<p>The link is only for you. It works once and expires after {LINK_DAYS} days.</p>"
-        f"<p>Questions? Write to {contact}.</p>",
+        email_page(
+            "You are invited to an interview",
+            f"Hello {application.candidate.name},",
+            f"We would like to invite you to an interview for {job.title}{hiring}.",
+            facts=[
+                ("Job", job.title),
+                ("Interview", "Spoken, in English, with an AI interviewer"),
+                ("Length", f"{job.interview_minutes} minutes"),
+                ("Open until", f"{interview.expires_at:%d %B %Y}"),
+            ],
+            button=("Open your interview", link),
+            after=[
+                "You need a microphone and a quiet place. Headphones help.",
+                "Would you like to talk to a person instead? You can ask for that on the first page.",
+                "The link is only for you and works once.",
+                f"Questions? Write to {company.contact_email or user.email}.",
+            ],
+            company=company.name,
+        ),
     )
+    if sent:
+        interview.emailed_at = datetime.now(UTC)
+        db.commit()
     return {"application_id": application.id, "candidate": application.candidate.name, "link": link, "emailed": sent}
 
 
@@ -88,11 +142,13 @@ def invite_one(application_id: int, user: User = Depends(require("recruiter")), 
 
 
 @router.post("/jobs/{job_id}/invite-all")
-def invite_all(job_id: int, user: User = Depends(require("recruiter")), db: Session = Depends(get_db)):
-    """Invites everybody above the invite score who has no invite and no decision yet. The same person only once."""
+def invite_all(job_id: int, again: bool = False, user: User = Depends(require("recruiter")), db: Session = Depends(get_db)):
+    """Invites everybody above the invite score who has no invite and no decision yet. The same person only once.
+    With `again` it invites the people whose invite email could not be sent."""
     job = db.get(Job, job_id) or missing("job")
     everybody = db.scalars(select(Application).where(Application.job_id == job.id)).all()
-    return [invite(db, user, application) for application in ready_to_invite(everybody)]
+    chosen = [application for application in everybody if email_failed(application)] if again else ready_to_invite(everybody)
+    return [invite(db, user, application) for application in chosen]
 
 
 class HumanInterview(BaseModel):
@@ -124,9 +180,14 @@ def human_interview(
     sent = send_email(
         application.candidate.email,
         f"Your interview for {job.title}",
-        f"<p>Hello {html.escape(application.candidate.name)},</p>"
-        f"<p>Your interview with a person for {html.escape(job.title)} is on {body.at:%d %B %Y at %H:%M} ({body.at:%Z}).</p>"
-        f"<p>Does this not suit you? Write to {html.escape(user.email)}.</p>",
+        email_page(
+            "Your interview is planned",
+            f"Hello {application.candidate.name},",
+            "You will talk to a person, as you asked.",
+            facts=[("Job", job.title), ("Date", f"{body.at:%d %B %Y}"), ("Time", f"{body.at:%H:%M} ({body.at:%Z})")],
+            after=[f"Does this not suit you? Write to {user.email}."],
+            company=db.get(Company, 1).name,
+        ),
     )
     return {"emailed": sent}
 
@@ -147,7 +208,11 @@ def tell_decision(
     emailed = not body.by_hand and send_email(
         application.candidate.email,
         f"Your application for {application.job.title}",
-        "".join(f"<p>{html.escape(part)}</p>" for part in body.text.splitlines() if part.strip()),
+        email_page(
+            f"Your application for {application.job.title}",
+            *[part for part in body.text.splitlines() if part.strip()],
+            company=db.get(Company, 1).name,
+        ),
     )
     if emailed or body.by_hand:
         application.decisions[-1].told_at = datetime.now(UTC)

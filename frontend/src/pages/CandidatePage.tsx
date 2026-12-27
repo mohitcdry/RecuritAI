@@ -49,7 +49,7 @@ function Candidate({ id }: { id: number }) {
   const place = ids.indexOf(id)
 
   const invite = () =>
-    (!interview || confirm('This makes a new link. The old link and any answers so far will be deleted. Continue?')) &&
+    (!interview || confirm(data.email_failed ? 'Send the invite again? A link you copied before stops working.' : 'This makes a new link. The old link and any answers so far will be deleted. Continue?')) &&
     (!data.same_person.length || confirm('The same email is in this job twice. Send this person an invite anyway?')) &&
     action.run(async () => {
       invites.add([await api<Invite>(`/applications/${id}/invite`, 'POST')])
@@ -102,7 +102,7 @@ function Candidate({ id }: { id: number }) {
               Applied for {job.title}, {data.source === 'upload' ? 'uploaded' : 'from the talent pool'}, {day(data.created_at)}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Stage stage={data.stage} />
+              <Stage stage={data.email_failed ? 'not_emailed' : data.stage} />
               {!resume.is_real && <Chip>Made-up person</Chip>}
             </div>
           </div>
@@ -114,7 +114,7 @@ function Candidate({ id }: { id: number }) {
           ) : (
             invitable && (
               <Button variant={wantsHuman ? 'plain' : 'primary'} disabled={action.busy} onClick={invite}>
-                {wantsHuman ? 'Send an AI interview instead' : interview ? 'Send a new invite' : 'Send interview invite'}
+                {wantsHuman ? 'Send an AI interview instead' : data.email_failed ? 'Invite again' : interview ? 'Send a new invite' : 'Send interview invite'}
               </Button>
             )
           )}
@@ -294,7 +294,7 @@ export function TellCard({ detail, onSaved }: { detail: Detail; onSaved: () => v
     <Card title="Tell the candidate">
       <p className="mb-3">The candidate does not know the decision yet. Read the message first, you can change it.</p>
       <Problem>{error}</Problem>
-      {failed && <p role="status" className={notice()}>The email was not sent, because email is not set up or the address is made up. Copy the text and send it yourself.</p>}
+      {failed && <p role="status" className={notice()}>The email was not sent. Email is not set up, the address is made up, or the email service refused it. Copy the text and send it yourself.</p>}
       <Field label={`Message to ${detail.candidate.email ?? 'the candidate, who has no email here'}`}>
         <textarea rows={9} maxLength={5000} value={words} onChange={(event) => setText(event.target.value)} />
       </Field>

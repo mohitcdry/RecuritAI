@@ -120,6 +120,16 @@ def stage(application):
     return "started" if interview.consented_at else "invited"
 
 
+# Made-up people use example.com and demo accounts demo.local. Mail there bounces and would hurt our sender name.
+NO_MAIL = ("@example.com", ".local")
+
+
+def email_failed(application):
+    """Invited but not started, and the email did not go out although the address looks real."""
+    email = application.candidate.email
+    return bool(stage(application) == "invited" and not application.interview.emailed_at and email and not email.endswith(NO_MAIL))
+
+
 def person(application):
     """The same email in the same job is the same person."""
     email = (application.candidate.email or "").strip().lower()
@@ -178,6 +188,7 @@ def applications(job_id: int | None = None, db: Session = Depends(get_db)):
             "duplicate": first[person(a)] != a.id,
             "ready": a.id in ready,
             "invited": a.interview is not None,
+            "email_failed": email_failed(a),
             "interviewed": bool(a.interview and (a.interview.completed_at or a.interview.human_done_at)),
             "human_at": a.interview and a.interview.human_at,
             "told": not a.decisions or a.decisions[-1].told_at is not None,

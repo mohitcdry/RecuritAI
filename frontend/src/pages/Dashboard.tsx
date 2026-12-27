@@ -83,7 +83,7 @@ export default function Dashboard() {
 function Attention() {
   const { data } = useLoad<Row[]>('/applications')
   if (!data) return null
-  const waiting = ['needs_decision', 'human_requested', 'needs_look', 'not_told', 'duplicate']
+  const waiting = ['needs_decision', 'human_requested', 'needs_look', 'not_emailed', 'not_told', 'duplicate']
     .map((key) => ({ key, words: FILTERS[key][0], count: data.filter(FILTERS[key][1]).length }))
     .filter(({ count }) => count > 0)
   return (

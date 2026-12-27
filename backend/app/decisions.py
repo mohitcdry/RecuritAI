@@ -1,4 +1,3 @@
-import html
 import re
 from datetime import UTC, datetime
 from typing import Literal
@@ -12,7 +11,7 @@ from app import providers
 from app.audit import log
 from app.auth import missing, require
 from app.db import engine, get_db
-from app.jobs import person, stage
+from app.jobs import email_failed, person, stage
 from app.models import Application, Comment, Decision, Interview, Job, User
 from app.worker import app as queue
 
@@ -150,7 +149,7 @@ def write_report(interview_id: int):
 
 def tell_staff(application):
     """An email to the recruiter and the hiring manager. No name in it, the report itself stays behind the login."""
-    from app.outreach import SITE, send_email
+    from app.outreach import SITE, email_page, send_email
 
     db, job, score = object_session(application), application.job, application.interview.score
     result = "No AI service could write the report, but you can read the answers." if score is None else f"The score is {score} out of 100."
@@ -158,9 +157,12 @@ def tell_staff(application):
         send_email(
             db.get(User, user_id).email,
             f"Interview finished: {job.title}",
-            f"<p>A candidate for {html.escape(job.title)} finished the interview. {result}</p>"
-            f'<p><a href="{SITE}/reports/{application.id}">Read the report</a></p>'
-            "<p>The score is a suggestion. A person makes the decision.</p>",
+            email_page(
+                "An interview is finished",
+                f"A candidate for {job.title} finished the interview. {result}",
+                button=("Read the report", f"{SITE}/reports/{application.id}"),
+                after=["The score is a suggestion. A person makes the decision."],
+            ),
         )
 
 
@@ -231,6 +233,7 @@ def detail(application_id: int, user: User = Depends(reader), db: Session = Depe
             "interview_minutes": a.job.interview_minutes,
         },
         "stage": stage(a),
+        "email_failed": email_failed(a),
         "interview": interview
         and {
             "invited_at": interview.invited_at,

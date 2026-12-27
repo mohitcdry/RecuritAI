@@ -146,6 +146,7 @@ class Interview(Base):
     minutes: Mapped[int]
     questions: Mapped[list | None]
     invited_at: Mapped[datetime] = mapped_column(server_default=now)
+    emailed_at: Mapped[datetime | None]  # empty when the invite email could not be sent
     consented_at: Mapped[datetime | None]
     completed_at: Mapped[datetime | None]
     human_requested_at: Mapped[datetime | None]
