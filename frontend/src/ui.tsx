@@ -130,6 +130,7 @@ export const notice = (tone: keyof typeof NOTICES = 'plain') =>
 const STAGES: Record<string, [Tone, LucideIcon, string]> = {
   not_invited: ['plain', Clock, 'Not invited yet'],
   invited: ['plain', Mail, 'Invited'],
+  not_emailed: ['problem', TriangleAlert, 'Invite email not sent'],
   started: ['plain', ArrowRight, 'Interview started'],
   interviewed: ['check', TriangleAlert, 'Needs a decision'],
   human_requested: ['check', UserRound, 'Wants a human interview'],
@@ -402,7 +403,7 @@ export function useInvites() {
           {invites.length === 0 && 'Nobody new is above the invite score.'}
           {sent > 0 && `${sent} invited by email. `}
           {unsent.length > 0 &&
-            'These emails were not sent. Email is not set up, the address is made up, or the email service refused it. Copy the links now, they are shown only once.'}
+            'These emails were not sent. Email is not set up, the address is made up, or the email service refused it. Copy the links now, they are shown only once. For a real address you can also press Invite again later.'}
         </p>
         {unsent.length > 1 && (
           <div className="mt-3">

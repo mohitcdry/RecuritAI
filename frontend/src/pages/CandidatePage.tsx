@@ -49,7 +49,7 @@ function Candidate({ id }: { id: number }) {
   const place = ids.indexOf(id)
 
   const invite = () =>
-    (!interview || confirm('This makes a new link. The old link and any answers so far will be deleted. Continue?')) &&
+    (!interview || confirm(data.email_failed ? 'Send the invite again? A link you copied before stops working.' : 'This makes a new link. The old link and any answers so far will be deleted. Continue?')) &&
     (!data.same_person.length || confirm('The same email is in this job twice. Send this person an invite anyway?')) &&
     action.run(async () => {
       invites.add([await api<Invite>(`/applications/${id}/invite`, 'POST')])
@@ -102,7 +102,7 @@ function Candidate({ id }: { id: number }) {
               Applied for {job.title}, {data.source === 'upload' ? 'uploaded' : 'from the talent pool'}, {day(data.created_at)}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Stage stage={data.stage} />
+              <Stage stage={data.email_failed ? 'not_emailed' : data.stage} />
               {!resume.is_real && <Chip>Made-up person</Chip>}
             </div>
           </div>
@@ -114,7 +114,7 @@ function Candidate({ id }: { id: number }) {
           ) : (
             invitable && (
               <Button variant={wantsHuman ? 'plain' : 'primary'} disabled={action.busy} onClick={invite}>
-                {wantsHuman ? 'Send an AI interview instead' : interview ? 'Send a new invite' : 'Send interview invite'}
+                {wantsHuman ? 'Send an AI interview instead' : data.email_failed ? 'Invite again' : interview ? 'Send a new invite' : 'Send interview invite'}
               </Button>
             )
           )}

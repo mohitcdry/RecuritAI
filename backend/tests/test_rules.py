@@ -175,3 +175,11 @@ def test_the_processor_makes_the_voice_when_the_card_cannot(monkeypatch, tmp_pat
     monkeypatch.setattr(providers, "GPU_VOICE", tmp_path)
     monkeypatch.setattr(providers, "kokoro", Voice)
     assert providers.make_voice("Hello.") == ("processor", 24000)
+
+
+def test_email_page_makes_text_safe():
+    from app.outreach import email_page
+
+    page = email_page("Hi", "<b>x</b>", facts=[("Job", "R&D")], button=("Open", "https://a.test/?a=1&b=2"), company="A <i>")
+    assert "&lt;b&gt;x" in page and "R&amp;D" in page and "A &lt;i&gt;" in page and page.count("https://a.test/?a=1&amp;b=2") == 3
+    assert "<b>" not in page and "RecuritAI" in email_page("Hi", "text").split("</h1>")[0]

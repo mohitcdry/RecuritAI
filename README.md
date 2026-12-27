@@ -138,7 +138,7 @@ docker compose exec api python -m app.agreement JOB_NUMBER data/top10.txt
 
 ## Where it stands
 
-All planned features work, and 45 automatic tests pass. It is **not ready for real hiring yet**:
+All planned features work, and 47 automatic tests pass. It is **not ready for real hiring yet**:
 
 - Docker Compose starts development servers. Production containers and HTTPS are still to come.
 - It was tested with made-up people only. Real voices and accents, real phones, Safari and Firefox are not tested yet.

@@ -149,7 +149,7 @@ class Forgot(BaseModel):
 @router.post("/forgot", status_code=204)
 def forgot_password(body: Forgot, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Always the same answer, so nobody can find out who has an account."""
-    from app.outreach import SITE, send_email
+    from app.outreach import SITE, email_page, send_email
 
     user = db.scalar(select(User).where(User.email == body.email.strip().lower(), User.active))
     recent = last_15_minutes(asked_resets.get(user.id, [])) if user else []
@@ -164,8 +164,12 @@ def forgot_password(body: Forgot, background: BackgroundTasks, db: Session = Dep
         send_email,
         user.email,
         "Choose a new RecuritAI password",
-        f'<p><a href="{SITE}/reset/{token}">Choose a new password</a></p>'
-        f"<p>The link works once, for {RESET_HOURS} hour. If you did not ask for it, you can ignore this email.</p>",
+        email_page(
+            "Choose a new password",
+            "Somebody asked for a new password for your RecuritAI account.",
+            button=("Choose a new password", f"{SITE}/reset/{token}"),
+            after=[f"The link works once, for {RESET_HOURS} hour. If you did not ask for it, you can ignore this email."],
+        ),
     )
 
 

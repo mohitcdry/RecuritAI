@@ -102,6 +102,7 @@ export type Row = {
   duplicate: boolean
   ready: boolean
   invited: boolean
+  email_failed: boolean
   interviewed: boolean
   human_at: string | null
   told: boolean
@@ -134,6 +135,7 @@ export type Detail = {
   candidate: { id: number; name: string; email?: string | null; phone?: string | null }
   job: { id: number; title: string; invite_score: number; interview_minutes: number }
   stage: string
+  email_failed: boolean
   source: string
   created_at: string
   score: number | null

@@ -287,6 +287,27 @@ def test_the_same_person_is_invited_once(staff, monkeypatch, tmp_path):
         recruiter.delete(f"/api/candidates/{recruiter.get(f'/api/applications/{row['id']}').json()['candidate']['id']}")
 
 
+def test_a_failed_invite_email_is_sent_again(staff, monkeypatch, tmp_path):
+    monkeypatch.setattr(providers, "chat", chat)
+    mails, works = [], []
+    monkeypatch.setattr("app.outreach.send_email", lambda to, subject, body: bool(works) and not mails.append(body))
+    recruiter = staff["recruiter"]
+    job = recruiter.post("/api/jobs", json=JOB).json()
+    recruiter.post(f"/api/jobs/{job['id']}/resumes", files=[resume_file(tmp_path)])
+    run_worker()
+    row = lambda: recruiter.get(f"/api/applications?job_id={job['id']}").json()[0]
+    again = lambda: recruiter.post(f"/api/jobs/{job['id']}/invite-all?again=true").json()
+    assert not row()["email_failed"] and again() == []  # nobody was invited yet
+    [first] = recruiter.post(f"/api/jobs/{job['id']}/invite-all").json()
+    assert not first["emailed"] and row()["email_failed"] and recruiter.get(f"/api/applications/{row()['id']}").json()["email_failed"]
+    works.append(True)
+    [second] = again()
+    assert second["emailed"] and second["link"] in mails[0] and not row()["email_failed"] and again() == []
+    opened = [TestClient(main.app).get(f"/api/interview/{one['link'].rsplit('/', 1)[1]}").status_code for one in (first, second)]
+    assert opened == [404, 200]
+    recruiter.delete(f"/api/candidates/{recruiter.get(f'/api/applications/{row()['id']}').json()['candidate']['id']}")
+
+
 def test_own_password_and_reset_link(staff, monkeypatch):
     mails = []
     monkeypatch.setattr("app.outreach.send_email", lambda to, subject, body: mails.append((to, body)) or True)

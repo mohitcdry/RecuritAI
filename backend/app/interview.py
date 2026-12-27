@@ -1,6 +1,5 @@
 """The candidate's side. No login, only the secret link, which locks to one browser once the interview starts."""
 
-import html
 import logging
 import secrets
 import time
@@ -231,7 +230,7 @@ def correct(
 def ask_for_human(
     request: Request, background: BackgroundTasks, interview: Interview = Depends(find), db: Session = Depends(get_db)
 ):
-    from app.outreach import SITE, send_email
+    from app.outreach import SITE, email_page, send_email
 
     if interview.consented_at:
         raise HTTPException(409, "The interview has already started")
@@ -244,8 +243,11 @@ def ask_for_human(
             send_email,
             db.get(User, job.created_by).email,
             f"A candidate asks for a human interview: {job.title}",
-            f"<p>A candidate for {html.escape(job.title)} asks for a human interview.</p>"
-            f'<p><a href="{SITE}/candidates/{interview.application_id}">Plan the interview</a></p>',
+            email_page(
+                "A candidate wants to talk to a person",
+                f"A candidate for {job.title} asks for a human interview.",
+                button=("Plan the interview", f"{SITE}/candidates/{interview.application_id}"),
+            ),
         )
     return show(interview, request, db)
 

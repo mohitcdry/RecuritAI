@@ -15,6 +15,7 @@ export const FILTERS: Record<string, [string, (row: Row) => boolean]> = {
   needs_decision: ['Needs a decision', (row) => row.stage === 'interviewed' || row.stage === 'human_done'],
   human_requested: ['Wants a human interview', (row) => row.stage === 'human_requested'],
   needs_look: ['Resume needs a manual look', (row) => row.resume_status === 'needs_look'],
+  not_emailed: ['Invite email not sent', (row) => row.email_failed],
   not_told: ['Not told about the decision', (row) => !row.told],
   duplicate: ['Added twice', (row) => row.duplicate],
   above: ['Above the invite score', (row) => row.score !== null && row.score > row.invite_score],
@@ -131,7 +132,7 @@ function Ranking({ rows, showJob }: { rows: Row[]; showJob?: boolean }) {
                 <span>
                   {row.resume_status === 'waiting' && <Chip>Reading the resume</Chip>}
                   {row.resume_status === 'needs_look' && <Chip tone="check" icon={TriangleAlert}>Needs a manual look</Chip>}
-                  {row.resume_status !== 'waiting' && <Stage stage={row.stage} />}
+                  {row.resume_status !== 'waiting' && <Stage stage={row.email_failed ? 'not_emailed' : row.stage} />}
                   {row.duplicate && <Chip tone="check" icon={Users}>Added twice</Chip>}
                 </span>
               ),
@@ -165,7 +166,16 @@ export function JobPage() {
   useLeaveWarning(invites.uncopied, COPY_FIRST)
   useTitle(job.data?.title)
   const ready = list.data?.filter((row) => row.ready).length ?? 0
+  const failed = list.data?.filter((row) => row.email_failed).length ?? 0
   const reading = list.data?.filter((row) => row.resume_status === 'waiting').length
+
+  const people = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`
+  const invite = (question: string, again = false) =>
+    confirm(question) &&
+    run(async () => {
+      invites.add(await api<Invite[]>(`/jobs/${id}/invite-all?again=${again}`, 'POST'))
+      list.reload()
+    })
 
   function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -192,16 +202,18 @@ export function JobPage() {
           {job.data.is_open && list.data && list.data.length > 0 && (
             <Button aria-expanded={adding} onClick={() => setAdding(!adding)}>Add resumes</Button>
           )}
+          {failed > 0 && (
+            <Button
+              disabled={busy}
+              onClick={() => invite(`The invite email to ${people(failed)} was not sent. Send it again? Links you copied before stop working.`, true)}
+            >
+              Invite again ({failed})
+            </Button>
+          )}
           <Button
             variant="primary"
             disabled={busy || !ready}
-            onClick={() =>
-              confirm(`Send an interview invite to ${ready} ${ready === 1 ? 'person' : 'people'}?`) &&
-              run(async () => {
-                invites.add(await api<Invite[]>(`/jobs/${id}/invite-all`, 'POST'))
-                list.reload()
-              })
-            }
+            onClick={() => invite(`Send an interview invite to ${people(ready)}?`)}
           >
             Invite all above {job.data.invite_score} ({ready})
           </Button>
